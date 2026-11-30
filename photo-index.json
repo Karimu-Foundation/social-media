@@ -1,7 +1,7 @@
 {
  "note": "Curated photo library pulled from the Karimu shared Drive. Tags were assigned after visual review. Photos are resized copies committed to this repo so the artwork renderer and the PNG export can use them without CORS or Drive sign-in. Re-run the library script to extend it.",
  "drive": "https://drive.google.com/drive/u/0/folders/0AFQB35McY4XQUk9PVA",
- "generated": "2026-11-23",
+ "generated": "2026-11-30",
  "photos": [
   {
    "id": "1-jQ1vqu1n",
@@ -460,6 +460,141 @@
     "art"
    ],
    "caption": "Volunteers painting a school mural designed from students' drawings, Ayalagaya, September 25, 2026 volunteer trip."
+  },
+  {
+   "id": "1YDT0_4vBH",
+   "file": "images/library/1YDT0_4vBH.jpg",
+   "title": "2026-11-09-Dabil-Maganjwa sec classrooms-Block laying",
+   "driveId": "1YDT0_4vBHTByspiARRTW7nixGJSlMUja",
+   "ward": "Dabil",
+   "place": "Maganjwa Secondary School",
+   "year": 2026,
+   "stage": "during",
+   "topics": [
+    "education",
+    "classrooms",
+    "construction",
+    "school"
+   ],
+   "caption": "New classroom walls rising at Maganjwa Secondary School, Dabil, November 2026."
+  },
+  {
+   "id": "113CjzfuIX",
+   "file": "images/library/113CjzfuIX.jpg",
+   "title": "2026-10-15-Dabil-Dabil secondary classrooms-Block laying",
+   "driveId": "113CjzfuIXQeHhL8q0-BdNnviZ30hjEBh",
+   "ward": "Dabil",
+   "place": "Dabil Secondary School",
+   "year": 2026,
+   "stage": "during",
+   "topics": [
+    "education",
+    "classrooms",
+    "construction",
+    "school"
+   ],
+   "caption": "Builders laying block for new classrooms at Dabil Secondary School, October 2026."
+  },
+  {
+   "id": "1Y1AUIUZ9Y",
+   "file": "images/library/1Y1AUIUZ9Y.jpg",
+   "title": "2026-10-27-Dohom secondary school",
+   "driveId": "1Y1AUIUZ9Yo-a3OjVc4Z2rMsIJY5En1ZO",
+   "ward": "Arri",
+   "place": "Dohom Secondary School",
+   "year": 2026,
+   "stage": "during",
+   "topics": [
+    "education",
+    "classrooms",
+    "construction",
+    "school"
+   ],
+   "caption": "Builders raising walls at Dohom Secondary School, Arri, October 2026."
+  },
+  {
+   "id": "1BWDwcDm-z",
+   "file": "images/library/1BWDwcDm-z.jpg",
+   "title": "2026-09-28-Ayalagaya Ward-Dental outreach-Dareda Kati primary-01.jpg",
+   "driveId": "1BWDwcDm-zajiPBA039rXizCTINlvjzEf",
+   "ward": "Ayalagaya",
+   "place": "Dareda Kati Primary School",
+   "year": 2026,
+   "stage": "after",
+   "topics": [
+    "health",
+    "oral hygiene",
+    "volunteers",
+    "school"
+   ],
+   "caption": "A volunteer leads a tooth-brushing lesson for students at Dareda Kati Primary School, September 2026."
+  },
+  {
+   "id": "1ned0cGa1A",
+   "file": "images/library/1ned0cGa1A.jpg",
+   "title": "2026-09-28-Ayalagaya Ward-Dental outreach-Dareda Kati primary-03.jpg",
+   "driveId": "1ned0cGa1AVt7a2tNF7OZcsoJIm-1v7ss",
+   "ward": "Ayalagaya",
+   "place": "Dareda Kati Primary School",
+   "year": 2026,
+   "stage": "after",
+   "topics": [
+    "health",
+    "oral hygiene",
+    "volunteers",
+    "school"
+   ],
+   "caption": "A full classroom brushes along with a volunteer at Dareda Kati Primary School, September 2026."
+  },
+  {
+   "id": "1meb3BiOI6",
+   "file": "images/library/1meb3BiOI6.jpg",
+   "title": "2026-09-28-Ayalagaya Ward-Dental outreach-Dareda Kati primary-04.jpg",
+   "driveId": "1meb3BiOI68Wd8bnr-aR_FAo0_0W6G1lB",
+   "ward": "Ayalagaya",
+   "place": "Dareda Kati Primary School",
+   "year": 2026,
+   "stage": "after",
+   "topics": [
+    "health",
+    "oral hygiene",
+    "volunteers",
+    "school"
+   ],
+   "caption": "Students practice brushing with a volunteer dentist at Dareda Kati Primary School, September 2026."
+  },
+  {
+   "id": "1-VOThRz5y",
+   "file": "images/library/1-VOThRz5y.jpg",
+   "title": "2026-09-23-Ayalagaya Ward-Biochar-50.heic",
+   "driveId": "1-VOThRz5ycp1nsO0pIn2k0OvuxidSkIH",
+   "ward": "Ayalagaya",
+   "place": "Not recorded",
+   "year": 2026,
+   "stage": "after",
+   "topics": [
+    "income",
+    "biochar",
+    "agriculture",
+    "farmers"
+   ],
+   "caption": "Farmers show visitors how biochar is made in a pit, Ayalagaya, September 2026."
+  },
+  {
+   "id": "1RfrDFdyT0",
+   "file": "images/library/1RfrDFdyT0.jpg",
+   "title": "2026-09-27-Ayalagaya Ward-Chicken farm-10.heic",
+   "driveId": "1RfrDFdyT0hlIDrUrzsdZc5B6AoJ2Y8qr",
+   "ward": "Ayalagaya",
+   "place": "Not recorded",
+   "year": 2026,
+   "stage": "during",
+   "topics": [
+    "income",
+    "chickens",
+    "entrepreneurship"
+   ],
+   "caption": "Young chicks in a brooder with feeders and water at a family chicken farm in Ayalagaya, September 2026."
   }
  ]
 }

@@ -3,8 +3,10 @@
 **This is the only source of numbers the agent may use.** Anything not on this list
 must be written as `[VERIFY: …]` and flagged.
 
-**Last reconciled:** 3 Sep 2026, against the COO newsletter from Nelson Mattos
-(figures through 31 July 2026) and the 2023/2024/2025 Annual Reports.
+**Last reconciled:** 30 Nov 2026, against the October 2026 COO newsletter from
+Nelson Mattos (Google Doc "2026-10-COO", Drive > Communication to donors, created
+24 Oct 2026) — weekly routine. Previously: 3 Sep 2026, against the COO newsletter
+with figures through 31 July 2026 and the 2023/2024/2025 Annual Reports.
 **Re-verified:** 3 Sep 2026 — cross-checked line-by-line against the full newsletter
 text supplied by the user; no discrepancies found beyond the items already listed
 under "Still open" below.
@@ -12,7 +14,8 @@ under "Still open" below.
 ### Source tags used below
 | Tag | Source |
 |---|---|
-| `[NL Jul-26]` | Nelson Mattos COO newsletter, data through 31 Jul 2026 — **newest, wins any conflict** |
+| `[NL Oct-26]` | Nelson Mattos COO newsletter, October 2026 ("2026-10-COO") — **newest, wins any conflict** |
+| `[NL Jul-26]` | Nelson Mattos COO newsletter, data through 31 Jul 2026 |
 | `[AR25]` | Karimu 2025 Annual Report (year-end 2025) |
 | `[AR24]` / `[AR23]` | 2024 / 2023 Annual Reports |
 | `[Classy26]` | 2026 Classy campaign docs |
@@ -43,20 +46,29 @@ never round up across sources.
 ## Fundraising status (2026) — donor-facing, use with care
 - 2026 goal: **$1.33M** (flat vs. 2025) and **+10% unique donors** (from a 2025 base
   of **520**). `[NL Jul-26]`
-- Raised through 31 July 2026: **$512,906**, which is **~$260,000 / 20 percentage
-  points behind plan**. `[NL Jul-26]`
-- **Consequence of the gap:** the Dabil water project construction has been
-  **delayed to 2027**, and classrooms at Dareda Kati Primary are also delayed to
-  2027. `[NL Jul-26]`
-- This is the honest, usable urgency hook for 2026 asks: *the model is proven, the
-  community is ready, the money isn't there yet.* Do not dramatise beyond these
-  numbers.
+- Raised year-to-date (Oct 2026): **$1,058,527.97**, **79.59%** of the $1.33M
+  goal. `[NL Oct-26]` *Supersedes $512,906 / "~$260,000 behind plan" (31 Jul 2026).*
+- **Secondary-school classrooms campaign: the $368K goal was reached.** Construction
+  has started at Dohom Secondary (Arri), Dabil Secondary and Maganjwa Secondary
+  (Dabil). `[NL Oct-26]`
+- **Still delayed:** Dabil water construction moved to 2027 for lack of funds (the
+  hope is to start in early 2027); classrooms at Dareda Kati Primary delayed to
+  2027. `[NL Jul-26]` `[NL Oct-26]`
+- **2027 focus areas** `[NL Oct-26]`: Dabil clean water, first phase **$700,000**
+  (of a **$1.5M** project: intakes from multiple sources → sedimentation tank(s) →
+  distribution tanks) · basic health care and critical services **$24,700** ·
+  income, entrepreneurship and savings groups **$174,807** (the Social Capital
+  Foundation has committed **$82,000**; supports **over 4,500 families** already
+  enrolled) · better classrooms for Arri primary schools **$243,000** · a new
+  dispensary in Dohom **$50,000**.
+- Honest urgency hook for asks: *the model is proven, the community is ready, Dabil's
+  water is the gap.* Do not dramatise beyond these numbers.
 
 ## Wards
 | Ward | Facts |
 |---|---|
 | **Ayalagaya** | Trajectory **complete** — extreme poverty eliminated / **below 5%**; programs run without Karimu's involvement. **~15,000 residents.** School dropout **1.39%/year** across the 11 school years; **close to 90%** of children reach high school. Financial services approaching self-sufficiency. `[NL Jul-26]` `[AR24]` |
-| **Arri** | **Roughly halfway** through the poverty-elimination trajectory. **~20,000 residents.** Dropout **3.34%/year**; **almost 70%** complete secondary school. Core water system complete and inaugurated; **expansion currently under construction**. Savings-group training phase. `[NL Jul-26]` |
+| **Arri** | **Roughly halfway** through the poverty-elimination trajectory. **~20,000 residents.** Dropout **3.34%/year**; **almost 70%** complete secondary school. Core water system complete and inaugurated; **expansion work completed, now in testing — almost fivefold more water into the system** `[NL Oct-26]`. Savings groups in full training mode. `[NL Jul-26]` |
 | **Dabil** | Newest and most remote; work just beginning. Baseline survey complete (see below). Dropout **5.83%/year**. `[NL Jul-26]` |
 
 ### Dabil baseline survey — completed July 2026 `[NL Jul-26]`
@@ -105,6 +117,11 @@ interviewed.
 - Schools rank among the top in the entire **Manyara Region**. `[SC]`
 - Ayalagaya Secondary/High School: **all** secondary students have qualified to
   enter high school; ranked third-best school in the country (award, 2022). `[SC]`
+- **Secondary classrooms under construction (Oct 2026):** Dohom Secondary (Arri),
+  Dabil Secondary and Maganjwa Secondary (Dabil). Tsaayo Secondary (Arri) starts
+  once its student hostel is finished; Ayalagaya Secondary and High School once the
+  kitchen expansion is finished. Funded by the $368K classrooms campaign.
+  `[NL Oct-26]`
 - **Five new classrooms and a faculty office** completed at Ayalagaya Secondary and
   High School. `[SC]`
 - Daily lunches at all schools; schools operate without Karimu's involvement. `[SC]`
@@ -147,12 +164,15 @@ interviewed.
   the planned Dabil system. *Resolved: the "400 m" line in the Arri press release is
   an outlier; do not use it.* `[AR23]` `[AR24]` `[Classy26]`
 - Families save on average **4 hours every day**. `[SC]`
+- **Arri expansion — work completed, testing phase (Oct 2026):** the new pipeline
+  has brought an **almost fivefold increase** in the amount of water entering the
+  system, "indicating an end to water scarcity in Arri". `[NL Oct-26]`
 - **Arri water project:** over **2.482 billion TZS**; community contributed
   **128 million TZS** plus **132 km** of trenches dug; **20,000+ residents** benefit.
   Inaugurated with Tanzania's Minister of State for Planning and Investment
   (Minister Mkumbo), January 4. `[SC]`
-  **Status update — the Arri system is not "finished":** expansion is under
-  construction. Engineers have begun work on the expansion and community members are
+  **Earlier status (Jul 2026, now superseded by the Oct-26 line above):** expansion
+  under construction. Engineers have begun work on the expansion and community members are
   **trenching by hand and carrying pipes up the mountains by hand**. Water-use
   practices improved after engagement with community leaders and the Water
   Committee. `[NL Jul-26]`
@@ -187,19 +207,25 @@ interviewed.
 
 ### School bathroom programme — Arri (2026 goal) `[NL Jul-26]`
 **Completed:** Tsaayo Secondary (remodel) · Sharmo Primary · Dohom Secondary ·
-Endasago Primary · Arri Primary.
-**Remaining:** Tsaayo Primary (near completion); Dohom, Dudiye and Jangwani
-(fundraising ongoing, hoping to start in 2026).
-Also planned for the rest of 2026: construction of Dabil's secondary school
-bathrooms.
+Endasago Primary · Arri Primary · **Tsaayo Primary** (bathrooms for boys, girls and
+teachers — completed, `[NL Oct-26]`).
+**Remaining:** Dohom, Dudiye and Jangwani primary schools — **funds secured**; work
+starts once the national exam results show these schools are meeting their
+commitments to Karimu. `[NL Oct-26]`
+**Dabil Secondary bathrooms: construction started** after the door-to-door survey,
+prioritised ahead of water because the government was threatening to close the
+school for lack of proper latrines. `[NL Oct-26]`
 
 ### Dabil water project — status `[NL Jul-26]`
 - Objective was a comprehensive system design plus construction of intake and tanks
-  in 2026. **Construction is delayed to 2027 due to the funding gap.**
-- **3 proposals** for the project methodology received and under evaluation;
-  bidding follows methodology selection, and detailed design follows bidding.
-- Total project size **$1.5M**, with **$300,000** sought for phase 1
-  (intakes). `[Classy26]`
+  in 2026. **Construction is delayed to 2027 due to the funding gap**; the hope is
+  to raise enough by year-end to start in early 2027. `[NL Oct-26]`
+- Final methodology proposal being received; all proposals evaluated before the end
+  of 2026; bidding follows methodology selection, and detailed design follows
+  bidding. `[NL Oct-26]` (July: 3 proposals received `[NL Jul-26]`.)
+- Total project size **$1.5M**; **first phase $700,000** — intakes, sedimentation
+  tank(s) and distribution tanks. `[NL Oct-26]` *Supersedes "$300,000 for phase 1
+  (intakes)" `[Classy26]` — the phase was re-scoped.*
 - Three phases: intakes → distribution tanks → hundreds of water points, so every
   household is within 500 m of free clean water. `[Classy26]`
 
@@ -208,6 +234,11 @@ bathrooms.
   dispensary without running water; now **the best health center in the Manyara
   Region**, drawing medical professionals from across the region and neighbouring
   countries for training. Has a **full pharmacy**. `[SC]` `[NL Jul-26]`
+- **The government has provided an ambulance** to Dareda Kati Health Center, which
+  operates independently without any support from Karimu. `[NL Oct-26]`
+- **Private rooms:** Dr. Samson (head doctor) created private rooms for patients
+  who can pay for more comfort and privacy; the income funds additional health
+  services at the centre. `[NL Oct-26]`
 - **Maternity ward expansion is complete.** Built to support **50–60 births/month**,
   it is now delivering **over 300 births per month, including more than 30
   C-sections** — women travel hundreds of kilometres to give birth there.
@@ -239,10 +270,14 @@ pregnancy · diagnosing and treating anaemia in pregnancy · diagnosing and trea
 eclampsia and pre-eclampsia · identifying and treating postpartum haemorrhage.
 **Rolling out across all three wards:** the diabetes project and Integrated
 Management of Adult Illness (IMAI).
+**Oct 2026:** Karimu expects to enter 2027 with **all but two** of the applicable
+WHO interventions completed or in execution in Ayalagaya and Arri, and most also
+under way in Dabil. `[NL Oct-26]`
 
 ## Income & entrepreneurship
 - **912 people** have participated in the entrepreneurship program since it began —
-  **607 in Arri, 305 in Ayalagaya**. `[NL Jul-26]`
+  **607 in Arri, 305 in Ayalagaya** (restated Oct 2026 as "912 by the end of this
+  year"). `[NL Jul-26]` `[NL Oct-26]`
 - **12 classes graduated; 13 currently in training.** `[NL Jul-26]`
   *Resolved: 912 is cumulative **participants**, not graduates. The old "468
   graduates" figure is not restated in the newsletter — write graduate counts as
@@ -277,9 +312,10 @@ Management of Adult Illness (IMAI).
 ### Biochar `[NL Jul-26]`
 - **2,244 farmers** in the 2025/26 cycle; main annual harvest under way and harvest
   data collection in progress.
-- Expanding to **4,242 farmers for 2026/27** — **1,050 Dabil, 1,400 Ayalagaya,
-  1,792 Arri**. Dabil's target was raised from 720 to 1,050 on the strength of the
-  new baseline survey.
+- **4,550 farmers participating in the 2026/27 cycle** — "scaling the program by
+  more than double" (vs. 2,244 in 2025/26). `[NL Oct-26]`
+  *Supersedes the July plan of 4,242 (1,050 Dabil · 1,400 Ayalagaya · 1,792 Arri)
+  `[NL Jul-26]`; no new per-ward split was printed, so do not quote one.*
 
 ### Chickens `[NL Jul-26]`
 - **Relaunched in Q2 2026** with a revamped structure focused **exclusively on egg
@@ -287,13 +323,17 @@ Management of Adult Illness (IMAI).
 - Now integrated with entrepreneurship and financial services: entry requires
   participation in or graduation from the entrepreneurship program **and** membership
   in a savings group.
-- **4 new groups** formed in the quarter; plan is a new group roughly every
-  **3 weeks** through the end of 2026.
+- **4 new groups** formed in Q2 2026 `[NL Jul-26]`; **now 5 groups running**, and
+  the Dohom village group's chickens are **already laying eggs and generating good
+  revenue**. `[NL Oct-26]`
 
 ### Other income lines
 Vanilla, green beans, avocado (pilot). `[Classy26]`
 
 ## Financial services
+- **Year-end 2026 outlook:** Ayalagaya reaching self-sufficiency, Arri in full
+  training mode, Dabil starting recruitment and training of savings groups.
+  `[NL Oct-26]`
 - **Programme maturity:** Ayalagaya approaching self-sufficiency, Arri in the
   training phase, Dabil just beginning. **Ayalagaya's experience suggests a fully
   self-sustaining financial services system takes 5–6 years.** `[NL Jul-26]`
@@ -329,6 +369,16 @@ Vanilla, green beans, avocado (pilot). `[Classy26]`
   families harvested maize, made bricks, cooked chapati and milked cows; parents met
   local entrepreneurs, teachers, medical professionals and community leaders.
   One family has now come three times. `[NL Jul-26]`
+- **Brazilian volunteer group, September 2026** — about **40** volunteers, one week,
+  hosted by Nelson Mattos. `[NL Oct-26]` What they did:
+  leadership training for female students from Tsaayo and Dohom Secondary Schools ·
+  helped build the kitchen expansion at Ayalagaya Secondary School · maintenance
+  checks on **all 320+ water points** across Arri and Ayalagaya · a mural at Dareda
+  Kati Primary School with the class five students, led by Claudia · computer
+  training for teachers across Arri, Ayalagaya and Dabil · oral hygiene lessons in
+  **all 18 primary schools** · dental checks for every third-grade student (WHO CPI
+  metrics) · worked alongside the doctors and nurses at Dareda Kati Health Center ·
+  judges for the Karimu artistic competition.
 - **Dr. Sharon Stein**, radiologist, joined the trip and trained Dareda Kati Health
   Center staff on using their ultrasound machine beyond pregnancy exams.
   `[NL Jul-26]`
@@ -361,7 +411,7 @@ Vanilla, green beans, avocado (pilot). `[Classy26]`
 | **$180** | Interest-free loan giving a single chicken farmer everything they need | `[SC]` |
 | **$290** | Trains one entrepreneur | `[SC]` |
 | **~$500** | A year-long savings-group training | `[Classy26]` |
-| **$300,000** | Phase 1 of the Dabil water system (intakes) | `[Classy26]` |
+| **$700,000** | First phase of the Dabil water system (intakes, sedimentation and distribution tanks) | `[NL Oct-26]` |
 
 ## Named people who may be featured (already public in Karimu's channels)
 Steven Naaman (Head of Ayalagaya High School) · Augustino Emmanuel Stephano ·
@@ -373,9 +423,13 @@ Nice Lubaba (Income Projects) · Parasis Nkiyaa Laizer (intern) ·
 Marianne Kent-Stoll (volunteer trips) · **Nelson Mattos (Chief Operating Officer)** ·
 Edu Lins Henrique · Jakob Rittel (volunteer) · Matthew (entrepreneur graduate) ·
 **Dr. Sharon Stein (radiologist, 2026 Family Trip volunteer)** ·
+**Dr. Samson Kidanha Lubela (head doctor, Dareda Kati Health Center)** ⚠ ·
+**Dr. Swaiba Abdul Makenya (doctor, Karimu)** ⚠ ·
 Yasinta Samawe (teacher, Bacho Primary) · Claudia · Don.
 
 > Always confirm consent and current role before featuring anyone new.
+> ⚠ The two doctors were featured in the Oct 2026 COO newsletter `[NL Oct-26]`;
+> confirm consent and exact titles before using them on social media.
 
 ---
 
@@ -391,13 +445,21 @@ Yasinta Samawe (teacher, Bacho Primary) · Claudia · Don.
    the annual reports. *Confirmed absent from the newsletter — still open.*
 4. **2027 trip departure dates** — see the day-of-week / date mismatches under
    "Volunteer trips" above. Best-guess corrections are now included; still need
-   Marianne's sign-off before publishing either trip's departure date.
+   Marianne's sign-off before publishing either trip's departure date. *The
+   October 2026 newsletter repeats the same "Saturday, July 11" and "Thursday,
+   July 23" lines — still open.*
 5. **Dabil survey figures are preliminary.** Refresh this whole block when the full
    Dabil Findings Report is published, and drop the word "preliminary" only then.
 6. **Arri "132 km of trenches dug"** `[SC]` vs. **"139.2 km of underground pipes"**
    `[AR24]` — probably two different measurements (community trenching vs. total
    pipe), but they are being used interchangeably in old copy. *Newsletter mentions
    trenching activity but gives no new km figure — still open.*
+7. **Ayalagaya "40+% improvement" in student performance** `[NL Oct-26]` — the
+   newsletter does not say which measure (exam pass rate? scores?) or which years.
+   Do not use until the metric is confirmed.
+8. **"Over 4,500 families enrolled"** in income, entrepreneurship and savings-group
+   programmes `[NL Oct-26]` — a fundraising-ask figure; confirm what it counts
+   before using it outside a Fundraising Support post.
 
 ## Retired figures — do not use again
 - **98%** of donations to Tanzania → use **99%**.
@@ -410,8 +472,18 @@ Yasinta Samawe (teacher, Bacho Primary) · Claudia · Don.
   $37,653 federation).
 - **"Over 90% of children reach high school"** as a blanket claim → scope it to
   **Ayalagaya**.
-- **"Arri water project complete"** as a full stop → the expansion is under
-  construction.
+- **"Arri water project complete"** as a full stop → core system inaugurated;
+  expansion work completed and in testing (Oct 2026), almost fivefold more water.
+- **$512,906 raised / ~$260,000 behind plan** (31 Jul 2026) → **$1,058,527.97,
+  79.59% of goal** (Oct 2026). `[NL Oct-26]`
+- **$300,000 for Dabil water phase 1 (intakes)** `[Classy26]` → **$700,000** first
+  phase (intakes + sedimentation + distribution tanks). `[NL Oct-26]`
+- **4,242 biochar farmers for 2026/27** (and its per-ward split) → **4,550**.
+  `[NL Oct-26]`
+- **"Arri expansion under construction"** → completed, in testing. `[NL Oct-26]`
+- **"Tsaayo Primary bathrooms near completion"** / **"Dohom, Dudiye, Jangwani
+  fundraising ongoing"** → Tsaayo Primary completed; the other three funded.
+  `[NL Oct-26]`
 
 ## Maintenance
 When a newsletter or Annual Report lands, update this file **first**, resolve every
