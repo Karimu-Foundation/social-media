@@ -28,6 +28,7 @@ let calSyncMsg = "";
 let calApprovedFilter = "";
 let calPollTimer = null;
 let currentView = "posts";
+let wsNotesOpen = false;             // "Week notes" kept open across re-renders
 let wkEditId = null;                 // theme being edited in the Weekly Calendar list
 let wkMonth = ymd(new Date()).slice(0, 8) + "01"; // month shown in the read-only month view
 
@@ -325,7 +326,8 @@ function renderCalendar() {
     .sort((a, b) => countFor(a.id) - countFor(b.id));
 
   const weekThemes = themesForWeek(calWeek);
-  const themeChips = weekThemes.map((t) => `<span class="wk-chip ${catClass(t.category)}" title="${escapeHTML(t.comment || "")}">${escapeHTML(t.name)}${t.category ? ` <em>${escapeHTML(t.category)}</em>` : ""}</span>`).join("");
+  // One-line summary of the week's themes (edited in the Weekly Calendar tab).
+  const themeSummary = weekThemes.map((t) => `<span class="ws-item ${catClass(t.category)}" title="${escapeHTML([t.category, t.comment].filter(Boolean).join(" · "))}"><i></i>${escapeHTML(t.name)}</span>`).join("");
 
   const grid = days.map((d, i) => {
     const slots = cal.slots.filter((s) => s.date === d).sort((a, b) => (a.time || "99").localeCompare(b.time || "99"));
@@ -355,11 +357,15 @@ function renderCalendar() {
     </div>
     ${calShared === false ? `<div class="cal-banner">The calendar is saved <b>in this browser only</b> until a shared store is connected (Vercel → Storage → Upstash for Redis, on this project). After that, everyone sees and edits the same calendar, and what is saved here is carried over.</div>` : ""}
 
-    <section class="cal-themes">
-      <h3>This week's themes <span class="muted">— edit them in the <a href="#weekly-calendar" onclick="setView('weekly'); return false;">Weekly Calendar</a> tab</span></h3>
-      <div class="wk-chips">${themeChips || `<span class="cal-empty">No themes for this week yet.</span>`}</div>
-      <textarea class="cal-notes" placeholder="Notes for the week: campaigns, dates, who does what…" onchange="calSaveNotes(this.value)">${escapeHTML(wk.notes)}</textarea>
-    </section>
+    <div class="week-summary">
+      <span class="ws-label">Themes this week</span>
+      ${themeSummary || `<span class="ws-none">None yet</span>`}
+      <a class="ws-edit" href="#weekly-calendar" onclick="setView('weekly'); return false;">${weekThemes.length ? "Edit" : "+ Add a theme"}</a>
+      <details class="ws-notes"${wsNotesOpen ? " open" : ""} ontoggle="wsNotesOpen = this.open">
+        <summary>📝 Week notes${wk.notes ? "" : " (none)"}</summary>
+        <textarea class="cal-notes" placeholder="Notes for the week: campaigns, dates, who does what…" onchange="calSaveNotes(this.value)">${escapeHTML(wk.notes)}</textarea>
+      </details>
+    </div>
 
     <div class="cal-body">
       <aside class="cal-approved">
