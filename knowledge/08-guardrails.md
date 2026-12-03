@@ -14,6 +14,10 @@ with a caveat.
 
 ## Truth
 - [ ] Every number appears in `07-impact-facts.md` — or is flagged `[VERIFY: …]`.
+- [ ] Every number is copied **exactly** as the source writes it — same digits,
+      decimals and qualifiers ("almost", "over", "~"). No rounding or
+      approximating: $1,058,527.97 is not "$1.06M", 79.59% is not "80%",
+      "more than double" is not "2×".
 - [ ] Every ⚠ figure used states its cohort, ward and year.
 - [ ] No invented quote, name, date, place or asset.
 - [ ] Every named person is already public in Karimu's channels, or the user

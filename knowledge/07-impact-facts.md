@@ -3,6 +3,12 @@
 **This is the only source of numbers the agent may use.** Anything not on this list
 must be written as `[VERIFY: …]` and flagged.
 
+**Use every figure exactly as it is written here** — same digits, decimals and
+qualifiers ("almost", "over", "~", "close to"). Never round, approximate or
+re-express a number in a post ($1,058,527.97 is not "$1.06M"; 79.59% is not
+"80%"; "more than double" is not "2×"). In Portuguese only the number format
+changes (79,59% · 1.058.527,97), never the value.
+
 **Last reconciled:** 30 Nov 2026, against the October 2026 COO newsletter from
 Nelson Mattos (Google Doc "2026-10-COO", Drive > Communication to donors, created
 24 Oct 2026) — weekly routine. Previously: 3 Sep 2026, against the COO newsletter
