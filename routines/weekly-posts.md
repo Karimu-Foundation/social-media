@@ -12,6 +12,28 @@ top to bottom. Everything in `CLAUDE.md` (content rules) still applies.
    `routines/rotation.json` and the most recent `posts-batch-*.js` files, so the
    new posts do not repeat a story already in the queue.
 
+## 0b. Fix the posts in "Revise" first
+
+Before writing anything new, look at the posts the team sent back.
+1. `GET https://karimu-posts-app.vercel.app/api/state` → `approvals`. Every
+   post whose entry has `status: "review"` is in **Revise**; its last
+   `revisions[].note` says what to change. AI drafts made in the browser are in
+   `generated` (same response); repo posts are in the `posts-*.js` files.
+2. Apply each note: edit the post in its `posts-*.js` file (both languages,
+   slides included) — or, for a `generated` post, send the corrected post with
+   `POST /api/state { generated: { <id>: post } }`. Same rules as new posts:
+   approved figures only, copied exactly.
+3. Put the fixed post back in **Pending** with
+   `POST /api/state { approvals: { <id>: { status: "pending", posted: false,
+   revisions: [...existing, { note: "Fixed by the weekly routine: <what
+   changed>", date: <ISO date> }] } } }`, but only after the fix is merged and
+   deployed (step 5).
+4. Use the lessons from the notes in this week's new posts too.
+5. List every fixed post (title · note · what changed) in the email. If a note
+   can't be done (e.g. it needs a photo the Drive doesn't have), leave the post
+   in Revise and say why. If `/api/state` can't be reached from the session
+   (network policy), say so in the email and skip this step.
+
 ## 1. Check for a newer report and update the facts
 
 Sources, newest wins (see "Rule of recency" in `07-impact-facts.md`):
@@ -67,7 +89,10 @@ For each post:
   and `post-formats.md`). Mix formats across the week: at most 2 carousels.
 - **English is primary**, with a full **Portuguese version** (`versions`
   `"pt-BR"`), exactly like `posts-batch-2026-11.js`.
-- Every figure from `07-impact-facts.md`, with its source tag in `notes`.
+- Every figure from `07-impact-facts.md`, with its source tag in `notes`,
+  **copied exactly** — same digits, decimals and qualifiers ("almost", "over",
+  "~"). Never round or approximate ($1,058,527.97, not "$1.06M"; 79.59%, not
+  "80%"). The same goes for the email and any summary.
   Unknown → `[VERIFY: ...]`. Dignity, never rescue. CTAs: follow / share / read
   / watch. No child's full name + school + location.
 - People: only from the "Named people" list; set `flagged: true` and note that
@@ -200,8 +225,11 @@ Send with Gmail to **eduardo.henrique@karimufoundation.org**, in Portuguese.
      the Drive download links of the 4 files (EN/PT) plus the folder link
      https://drive.google.com/drive/folders/1_6Rea4pU_Gyg5fjER2BGe2flko6kMQNq
      (or why there are no videos this week).
-  5. **Pendências:** every `flagged` post and every `[VERIFY]` / `ASSET NEEDED`.
-  6. How to approve: open the post → ✓ Approve, or ↩ Revise with a note.
+  5. **Posts revisados:** each post fixed from "Revise" (step 0b): title ·
+     the team's note · what changed. Or "Nenhum post em Revise."
+  6. **Pendências:** every `flagged` post and every `[VERIFY]` / `ASSET NEEDED`.
+  7. How to approve: open the **Posts** tab → the post → ✓ Approve, or ↩
+     Revise with a note.
 - Attach one contact-sheet PNG with the English slides of all 5 posts (the
   screenshots from step 5.3) so the posts can be previewed from the email.
 

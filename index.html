@@ -16,8 +16,9 @@
       </div>
     </div>
     <nav class="view-tabs">
-      <button data-view="review" onclick="setView('review')">Review queue</button>
-      <button data-view="calendar" onclick="setView('calendar')">Calendar</button>
+      <button data-view="posts" onclick="setView('posts')">Posts</button>
+      <button data-view="weekly" onclick="setView('weekly')">Weekly Calendar</button>
+      <button data-view="schedule" onclick="setView('schedule')">Post Scheduling</button>
     </nav>
     <div class="top-actions review-only">
       <input type="search" id="filter-search" placeholder="Search posts…" />
@@ -68,6 +69,7 @@
     <div id="pillars"></div>
     </div>
 
+    <div id="weekly-view" hidden></div>
     <div id="calendar-view" hidden></div>
   </main>
 

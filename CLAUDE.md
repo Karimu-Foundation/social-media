@@ -11,6 +11,14 @@ change to generation logic must keep them intact:
 - **Never invent a statistic, name, place, date, quote or currency figure.**
   The only approved numbers live in `knowledge/07-impact-facts.md`. If a figure
   isn't there, it must be written as `[VERIFY: ...]`, never guessed.
+- **Numbers exactly as the documents write them.** Same digits, decimals and
+  qualifiers; never round or approximate ($1,058,527.97, not "$1.06M"; 79.59%,
+  not "80%"). This applies to posts, slides, emails and summaries alike.
+- **Before creating new posts, fix the ones in "Revise" first.** Posts the team
+  sent back (status `review`, with a revision note) are read from `/api/state`
+  and corrected per the note before any new draft is written (see
+  `routines/weekly-posts.md` step 0b). The Request posts generator also gets
+  the open revision notes as lessons.
 - **Never claim an asset exists.** If no photo matches, the output says
   `ASSET NEEDED: <shot brief>`.
 - **Dignity, never rescue.** No "we saved / rescued / poor helpless". Write
@@ -30,6 +38,11 @@ change to generation logic must keep them intact:
 
 Static site + one serverless function. No build step; Vercel zero-config.
 
+- **Tabs** (always in English; the tab bar keeps its position on every tab):
+  **Posts** (`#posts`, the review queue), **Weekly Calendar**
+  (`#weekly-calendar`: the themes list + read-only month view) and **Post
+  Scheduling** (`#post-scheduling`: the Mon–Sun grid of approved posts). Old
+  `#review` / `#calendar` links still open Posts / Post Scheduling.
 - `index.html` / `styles.css` / `app.js` — the review UI. State lives in
   `localStorage`; with a shared store connected, `sync.js` also shares it.
 - **Shared state** (`sync.js`, `api/state.js`, `lib/store.js`). With Upstash
@@ -60,12 +73,16 @@ Static site + one serverless function. No build step; Vercel zero-config.
   Clips can also be photos (slow zoom, `focus`/`zoom` per clip): until smaller
   exports of the Drive footage exist, the older Reel/Short posts use photo
   videos, attached in `posts-videos-existing.js`.
-- **Calendar tab** (`calendar.js`, `api/calendar.js`). Header tabs switch
-  between "Review queue" and "Calendar" (`#review` / `#calendar`). The
-  calendar has the week's themes (text, pillar, who, done) and notes, and a
-  Mon–Sun grid where approved posts are dragged (or "+ Add"-ed) onto days,
-  with time, channel, language, "Posted", plus free-text note slots. Unlike
-  the rest of the app it is **shared**: one document in Upstash Redis via
+- **Weekly Calendar + Post Scheduling tabs** (`calendar.js`,
+  `api/calendar.js`). Weekly Calendar: a form (theme name, theme from the
+  content pillars / program themes, week, comments) that adds to a list in
+  week order, each with Edit / Delete, and below it a read-only month view
+  that shows each week's themes (built from the list, not editable). Stored as
+  `themes: [{ id, name, category, week, comment, createdAt }]`; the old
+  per-week themes are migrated on first load. Post Scheduling: the week's
+  themes (read-only chips) and notes, and a Mon–Sun grid where approved posts
+  are dragged (or "+ Add"-ed) onto days, with time, channel, language,
+  "Posted", plus free-text note slots. Both are **shared**: one document in Upstash Redis via
   `/api/calendar` (compare-and-set on `rev`; on 409 the browser re-applies its
   change and retries; polls every 30s). Needs `KV_REST_API_URL` +
   `KV_REST_API_TOKEN` (or the `UPSTASH_REDIS_REST_*` pair), set by connecting
@@ -101,7 +118,10 @@ Static site + one serverless function. No build step; Vercel zero-config.
   out of the top 250px / bottom 300px; the Reel cover keeps its headline
   inside the 4:5 grid crop.
 - The generator takes `style` (`kraft` | `karimu`), `kformat`, `language`
-  (`both` | `pt-BR` | `en-US`) and `slideCount`. Posts per request are capped
+  (`both` | `pt-BR` | `en-US`), `slideCount` and `revisionNotes` (the team's
+  notes on posts in "Revise", applied as lessons). While it runs, the Request
+  posts window shows a "Generating your drafts…" screen with the steps and a
+  clock, then a result screen with "View the drafts". Posts per request are capped
   per format (carousel 2, story 3, others 4) so the 60-second limit holds.
 - **Bilingual carousels.** A Karimu post has `language` (the version it was
   drafted in) and `versions: { "en-US": { title, copy, cta, hashtags,

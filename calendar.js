@@ -1,6 +1,10 @@
-// calendar.js — the "Calendar" tab: weekly themes + a posting calendar built
-// from approved posts. Loaded after app.js and reuses its globals (POSTS,
-// getEntry, inLanguage, languagesOf, LANGS, escapeHTML, openModal, renderAll).
+// calendar.js — two tabs that share one document:
+//   • "Weekly Calendar": the themes for each week (name, category, week,
+//     comments) as an editable list, plus a read-only month view built from it.
+//   • "Post Scheduling": a Mon–Sun grid where approved posts are dragged onto
+//     days, with time, channel, language, "Posted" and note slots.
+// Loaded after app.js and reuses its globals (POSTS, getEntry, inLanguage,
+// languagesOf, LANGS, escapeHTML, openModal, renderAll, PILLAR_ORDER).
 //
 // The calendar is shared through /api/calendar when a Redis store is
 // connected; otherwise it is saved in this browser (same as approvals). Each
@@ -12,14 +16,20 @@ const CAL_LOCAL_KEY = "karimu-calendar-v1";
 const CAL_VIEW_KEY = "karimu-view-v1";
 const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+// Program themes from knowledge/05-content-pillars.md ("Program themes to rotate across pillars").
+const PROGRAM_THEMES = ["Education", "Health & maternal care", "Water & sanitation", "Income generation", "Girls & women", "Community leadership & governance", "Transparency & efficiency"];
 
-let cal = { rev: 0, weeks: {}, slots: [] };
+let cal = { rev: 0, weeks: {}, slots: [], themes: [] };
 let calShared = null; // true = /api/calendar, false = this browser only
 let calWeek = mondayOf(new Date());
 let calAddingDate = null;
 let calSyncMsg = "";
 let calApprovedFilter = "";
 let calPollTimer = null;
+let currentView = "posts";
+let wkEditId = null;                 // theme being edited in the Weekly Calendar list
+let wkMonth = ymd(new Date()).slice(0, 8) + "01"; // month shown in the read-only month view
 
 // ---------- dates (local time, YYYY-MM-DD) ----------
 function ymd(d) {
@@ -52,9 +62,9 @@ function calLoadLocal() {
   try {
     const raw = localStorage.getItem(CAL_LOCAL_KEY);
     const d = raw ? JSON.parse(raw) : null;
-    if (d && d.weeks && d.slots) return d;
+    if (d && d.weeks && d.slots) return Object.assign({ themes: [] }, d);
   } catch (e) { /* fall through */ }
-  return { rev: 0, weeks: {}, slots: [] };
+  return { rev: 0, weeks: {}, slots: [], themes: [] };
 }
 function calSaveLocal() {
   try { localStorage.setItem(CAL_LOCAL_KEY, JSON.stringify(cal)); } catch (e) { calSyncMsg = "Could not save in this browser (storage full)."; }
@@ -68,14 +78,14 @@ async function calFetch() {
       if (calShared !== true && doc.rev === 0) {
         // First time the shared store is used: bring along what this browser had.
         const local = calLoadLocal();
-        if (local.slots.length || Object.keys(local.weeks).length) {
+        if (local.slots.length || Object.keys(local.weeks).length || (local.themes || []).length) {
           cal = Object.assign({}, local, { rev: 0 });
           calShared = true;
           await calPush(() => {});
           return;
         }
       }
-      cal = doc;
+      cal = Object.assign({ themes: [] }, doc);
       calShared = true;
       return;
     }
@@ -89,7 +99,7 @@ async function calFetch() {
 // (someone saved first) re-applies the same change on top of their version.
 async function calMutate(fn) {
   fn(cal);
-  renderCalendar();
+  renderCalViews();
   if (!calShared) { calSaveLocal(); return; }
   await calPush(fn);
 }
@@ -113,7 +123,7 @@ async function calPush(fn) {
       if (r.status === 409) {
         cal = (await r.json()).doc;
         fn(cal);
-        renderCalendar();
+        renderCalViews();
         continue;
       }
       const j = await r.json().catch(() => ({}));
@@ -157,29 +167,71 @@ function slotTitle(slot) {
 }
 
 // ---------- actions ----------
-function calShiftWeek(n) { calWeek = addDays(calWeek, 7 * n); calAddingDate = null; renderCalendar(); }
-function calToday() { calWeek = mondayOf(new Date()); calAddingDate = null; renderCalendar(); }
+function calShiftWeek(n) { calWeek = addDays(calWeek, 7 * n); calAddingDate = null; renderCalViews(); }
+function calToday() { calWeek = mondayOf(new Date()); calAddingDate = null; renderCalViews(); }
 
-function calAddTheme(ev) {
-  ev.preventDefault();
-  const f = ev.target;
-  const text = f.elements.text.value.trim();
-  if (!text) return;
-  const t = { id: calId(), text, pillar: f.elements.pillar.value, owner: f.elements.owner.value.trim(), done: false };
-  const wk = calWeek;
-  calMutate((c) => { ensureWeek(c, wk).themes.push(t); });
+// ---------- weekly themes (Weekly Calendar tab) ----------
+// One flat list: { id, name, category, week (Monday, YYYY-MM-DD), comment, createdAt }.
+function themesForWeek(monday) {
+  return (cal.themes || []).filter((t) => t.week === monday);
 }
-function calUpdateTheme(id, field, value) {
-  const wk = calWeek;
-  calMutate((c) => {
-    const t = ensureWeek(c, wk).themes.find((x) => x.id === id);
-    if (t) t[field] = field === "done" ? !!value : String(value).trim();
+// Themes written in the old per-week list ({ text, pillar, owner }) move into
+// the flat list the first time the calendar loads.
+function hasLegacyThemes(c) {
+  return Object.values(c.weeks || {}).some((w) => w.themes && w.themes.length);
+}
+function migrateLegacyThemes(c) {
+  c.themes = c.themes || [];
+  Object.keys(c.weeks || {}).forEach((wk) => {
+    const w = c.weeks[wk];
+    (w.themes || []).forEach((t) => {
+      c.themes.push({ id: t.id || calId(), name: t.text, category: t.pillar || "", week: wk, comment: t.owner ? "Who: " + t.owner : "", createdAt: new Date().toISOString() });
+    });
+    w.themes = [];
   });
 }
-function calRemoveTheme(id) {
-  const wk = calWeek;
-  calMutate((c) => { const w = ensureWeek(c, wk); w.themes = w.themes.filter((x) => x.id !== id); });
+function wkFormValues(f) {
+  return {
+    name: f.elements.name.value.trim(),
+    category: f.elements.category.value,
+    week: f.elements.week.value,
+    comment: f.elements.comment.value.trim(),
+  };
 }
+function wkAddTheme(ev) {
+  ev.preventDefault();
+  const v = wkFormValues(ev.target);
+  if (!v.name || !v.week) return;
+  const t = Object.assign({ id: calId(), createdAt: new Date().toISOString() }, v);
+  wkMonth = v.week.slice(0, 8) + "01";
+  calMutate((c) => { (c.themes = c.themes || []).push(t); });
+}
+function wkStartEdit(id) { wkEditId = id; renderWeekly(); }
+function wkCancelEdit() { wkEditId = null; renderWeekly(); }
+function wkSaveEdit(ev, id) {
+  ev.preventDefault();
+  const v = wkFormValues(ev.target);
+  if (!v.name || !v.week) return;
+  wkEditId = null;
+  calMutate((c) => {
+    const t = (c.themes || []).find((x) => x.id === id);
+    if (t) Object.assign(t, v);
+  });
+}
+function wkDelete(id) {
+  const t = (cal.themes || []).find((x) => x.id === id);
+  if (!t || !confirm(`Delete the theme “${t.name}”?`)) return;
+  if (wkEditId === id) wkEditId = null;
+  calMutate((c) => { c.themes = (c.themes || []).filter((x) => x.id !== id); });
+}
+function wkShiftMonth(n) {
+  const d = parseYmd(wkMonth);
+  d.setMonth(d.getMonth() + n);
+  wkMonth = ymd(d).slice(0, 8) + "01";
+  renderWeekly();
+}
+function wkThisMonth() { wkMonth = ymd(new Date()).slice(0, 8) + "01"; renderWeekly(); }
+
 function calSaveNotes(value) {
   const wk = calWeek;
   if (weekData(wk).notes === value) return;
@@ -214,7 +266,7 @@ function calUpdateSlot(id, field, value) {
 function calRemoveSlot(id) {
   calMutate((c) => { c.slots = c.slots.filter((x) => x.id !== id); });
 }
-function calOpenAdd(date) { calAddingDate = calAddingDate === date ? null : date; renderCalendar(); }
+function calOpenAdd(date) { calAddingDate = calAddingDate === date ? null : date; renderCalViews(); }
 
 // Drag and drop: approved posts from the sidebar, or existing slots between days.
 function calDragStart(ev, kind, id) {
@@ -233,11 +285,6 @@ function calDrop(ev, date) {
 }
 
 // ---------- rendering ----------
-function pillarOptions(selected) {
-  return `<option value="">Pillar (optional)</option>` + PILLAR_ORDER.map((p) =>
-    `<option${p === selected ? " selected" : ""}>${escapeHTML(p)}</option>`).join("");
-}
-
 function slotHTML(s) {
   const post = s.postId && POSTS.find((p) => p.id === s.postId);
   const missing = s.postId && !post;
@@ -277,14 +324,8 @@ function renderCalendar() {
   const listed = approved.filter((p) => !q || [p.title, p.pillar, (p.channels || []).join(" ")].join(" ").toLowerCase().includes(q))
     .sort((a, b) => countFor(a.id) - countFor(b.id));
 
-  const themes = wk.themes.map((t) => `
-    <li class="cal-theme${t.done ? " done" : ""}">
-      <input type="checkbox" ${t.done ? "checked" : ""} onchange="calUpdateTheme('${t.id}', 'done', this.checked)" title="Done" />
-      <input class="t-text" value="${escapeHTML(t.text)}" onchange="calUpdateTheme('${t.id}', 'text', this.value)" />
-      <select onchange="calUpdateTheme('${t.id}', 'pillar', this.value)">${pillarOptions(t.pillar)}</select>
-      <input class="t-owner" value="${escapeHTML(t.owner)}" placeholder="Who" onchange="calUpdateTheme('${t.id}', 'owner', this.value)" />
-      <button class="ghost small x" onclick="calRemoveTheme('${t.id}')" title="Remove">✕</button>
-    </li>`).join("");
+  const weekThemes = themesForWeek(calWeek);
+  const themeChips = weekThemes.map((t) => `<span class="wk-chip" title="${escapeHTML(t.comment || "")}">${escapeHTML(t.name)}${t.category ? ` <em>${escapeHTML(t.category)}</em>` : ""}</span>`).join("");
 
   const grid = days.map((d, i) => {
     const slots = cal.slots.filter((s) => s.date === d).sort((a, b) => (a.time || "99").localeCompare(b.time || "99"));
@@ -315,21 +356,15 @@ function renderCalendar() {
     ${calShared === false ? `<div class="cal-banner">The calendar is saved <b>in this browser only</b> until a shared store is connected (Vercel → Storage → Upstash for Redis, on this project). After that, everyone sees and edits the same calendar, and what is saved here is carried over.</div>` : ""}
 
     <section class="cal-themes">
-      <h3>Themes for this week</h3>
-      <ul>${themes || `<li class="cal-empty">No themes yet. Add what the team will work on this week.</li>`}</ul>
-      <form class="cal-theme-add" onsubmit="calAddTheme(event)">
-        <input name="text" placeholder="New theme (e.g. World Toilet Day — Tsaayo bathrooms)" required />
-        <select name="pillar">${pillarOptions("")}</select>
-        <input name="owner" placeholder="Who" />
-        <button class="small primary" type="submit">Add theme</button>
-      </form>
+      <h3>This week's themes <span class="muted">— edit them in the <a href="#weekly-calendar" onclick="setView('weekly'); return false;">Weekly Calendar</a> tab</span></h3>
+      <div class="wk-chips">${themeChips || `<span class="cal-empty">No themes for this week yet.</span>`}</div>
       <textarea class="cal-notes" placeholder="Notes for the week: campaigns, dates, who does what…" onchange="calSaveNotes(this.value)">${escapeHTML(wk.notes)}</textarea>
     </section>
 
     <div class="cal-body">
       <aside class="cal-approved">
         <h3>Approved posts <span class="muted">(${approved.length})</span></h3>
-        <input type="search" placeholder="Filter…" value="${escapeHTML(calApprovedFilter)}" oninput="calApprovedFilter=this.value; renderCalendar(); const i=document.querySelector('.cal-approved input'); i.focus(); i.setSelectionRange(i.value.length, i.value.length);" />
+        <input type="search" placeholder="Filter…" value="${escapeHTML(calApprovedFilter)}" oninput="calApprovedFilter=this.value; renderCalViews(); const i=document.querySelector('.cal-approved input'); i.focus(); i.setSelectionRange(i.value.length, i.value.length);" />
         <p class="muted small-note">Drag a post onto a day, or use “+ Add” on the day.</p>
         <div class="cal-approved-list">
           ${listed.map((p) => {
@@ -338,39 +373,165 @@ function renderCalendar() {
               <div class="t">${escapeHTML(p.title)}</div>
               <div class="m">${escapeHTML(p.format || "")} · ${escapeHTML((p.channels || []).join(", "))} · ${languagesOf(p).map((l) => LANGS[l].short).join("/")}${n ? ` · <b>scheduled ${n}×</b>` : ""}</div>
             </div>`;
-          }).join("") || `<p class="muted">No approved posts yet. Approve posts in the Review queue (✓ Approve) and they appear here.</p>`}
+          }).join("") || `<p class="muted">No approved posts yet. Approve posts in the Posts tab (✓ Approve) and they appear here.</p>`}
         </div>
       </aside>
       <div class="cal-grid">${grid}</div>
     </div>`;
 }
 
+// ---------- Weekly Calendar rendering ----------
+function categoryOptions(selected) {
+  const opt = (v) => `<option${v === selected ? " selected" : ""}>${escapeHTML(v)}</option>`;
+  const pillars = PILLAR_ORDER.filter((p) => p);
+  const extra = selected && !pillars.includes(selected) && !PROGRAM_THEMES.includes(selected) ? opt(selected) : "";
+  return `<option value="">Choose a theme…</option>${extra}
+    <optgroup label="Content pillars">${pillars.map(opt).join("")}</optgroup>
+    <optgroup label="Program themes">${PROGRAM_THEMES.map(opt).join("")}</optgroup>`;
+}
+function weekOptions(selected) {
+  const start = addDays(mondayOf(new Date()), -7 * 8);
+  const weeks = [];
+  for (let i = 0; i < 8 + 27; i++) weeks.push(addDays(start, 7 * i));
+  if (selected && !weeks.includes(selected)) weeks.push(selected);
+  weeks.sort();
+  return weeks.map((w) => `<option value="${w}"${w === selected ? " selected" : ""}>Week of ${weekLabel(w)}</option>`).join("");
+}
+function themeFormFields(t) {
+  return `
+    <input name="name" placeholder="Theme name (e.g. World Toilet Day — Tsaayo bathrooms)" value="${escapeHTML(t.name || "")}" required />
+    <select name="category">${categoryOptions(t.category || "")}</select>
+    <select name="week" required>${weekOptions(t.week || mondayOf(new Date()))}</select>
+    <textarea name="comment" rows="2" placeholder="Comments (optional): angle, who, links…">${escapeHTML(t.comment || "")}</textarea>`;
+}
+
+function monthViewHTML() {
+  const first = parseYmd(wkMonth);
+  const y = first.getFullYear(), m = first.getMonth();
+  const last = new Date(y, m + 1, 0);
+  const today = ymd(new Date());
+  const rows = [];
+  for (let wk = mondayOf(first); parseYmd(wk) <= last; wk = addDays(wk, 7)) {
+    const days = [0, 1, 2, 3, 4, 5, 6].map((i) => {
+      const d = addDays(wk, i), dt = parseYmd(d);
+      return `<div class="mv-day${dt.getMonth() !== m ? " out" : ""}${d === today ? " today" : ""}">${dt.getDate()}</div>`;
+    }).join("");
+    const ts = themesForWeek(wk);
+    const band = ts.length
+      ? ts.map((t) => `<span class="wk-chip" title="${escapeHTML(t.comment || "")}">${escapeHTML(t.name)}${t.category ? ` <em>${escapeHTML(t.category)}</em>` : ""}</span>`).join("")
+      : `<span class="mv-none">No theme</span>`;
+    rows.push(`<div class="mv-week">${days}<div class="mv-band">${band}</div></div>`);
+  }
+  return `
+    <div class="mv-head">
+      <button class="small" onclick="wkShiftMonth(-1)" title="Previous month">←</button>
+      <h3>${MONTH_NAMES[m]} ${y}</h3>
+      <button class="small" onclick="wkShiftMonth(1)" title="Next month">→</button>
+      <button class="small ghost" onclick="wkThisMonth()">This month</button>
+      <span class="muted">Read-only — it fills in from the list above.</span>
+    </div>
+    <div class="mv-grid">
+      <div class="mv-dow">${DAY_NAMES.map((d) => `<div>${d}</div>`).join("")}</div>
+      ${rows.join("")}
+    </div>`;
+}
+
+function renderWeekly() {
+  const root = document.getElementById("weekly-view");
+  if (!root || root.hidden) return;
+  const all = (cal.themes || []).slice().sort((a, b) => (a.week + (a.createdAt || "")).localeCompare(b.week + (b.createdAt || "")));
+  const weeks = Array.from(new Set(all.map((t) => t.week)));
+  const thisWeek = mondayOf(new Date());
+  const list = weeks.map((w) => `
+    <div class="wk-group${w === thisWeek ? " current" : ""}">
+      <div class="wk-group-head">Week of ${weekLabel(w)}${w === thisWeek ? ` <span class="wk-now">This week</span>` : ""}</div>
+      ${all.filter((t) => t.week === w).map((t) => wkEditId === t.id ? `
+        <form class="wk-form wk-edit" onsubmit="wkSaveEdit(event, '${t.id}')">
+          ${themeFormFields(t)}
+          <div class="actions"><button class="small primary" type="submit">Save</button><button class="small ghost" type="button" onclick="wkCancelEdit()">Cancel</button></div>
+        </form>` : `
+        <div class="wk-item">
+          <div class="wk-item-main">
+            <div class="wk-name">${escapeHTML(t.name)}${t.category ? ` <span class="wk-cat">${escapeHTML(t.category)}</span>` : ""}</div>
+            ${t.comment ? `<div class="wk-comment">${escapeHTML(t.comment)}</div>` : ""}
+          </div>
+          <div class="wk-item-actions">
+            <button class="small ghost" onclick="wkStartEdit('${t.id}')">Edit</button>
+            <button class="small ghost danger" onclick="wkDelete('${t.id}')">Delete</button>
+          </div>
+        </div>`).join("")}
+    </div>`).join("");
+
+  root.innerHTML = `
+    <div class="cal-head">
+      <h2>Weekly Calendar</h2>
+      <span class="cal-mode ${calShared ? "shared" : "local"}">${calShared ? "Shared with the team" : "Saved in this browser only"}</span>
+      <span class="artwork-note" id="cal-sync">${escapeHTML(calSyncMsg)}</span>
+    </div>
+    ${calShared === false ? `<div class="cal-banner">The calendar is saved <b>in this browser only</b> until a shared store is connected (Vercel → Storage → Upstash for Redis, on this project).</div>` : ""}
+
+    <section class="cal-themes">
+      <h3>Add a theme</h3>
+      <form class="wk-form" onsubmit="wkAddTheme(event)">
+        ${themeFormFields({})}
+        <div class="actions"><button class="small primary" type="submit">Add theme</button></div>
+      </form>
+    </section>
+
+    <section class="cal-themes">
+      <h3>Themes by week <span class="muted">(${all.length})</span></h3>
+      ${list || `<p class="cal-empty">No themes yet. Add the first one above — it appears here in week order and in the month view below.</p>`}
+    </section>
+
+    <section class="cal-themes mv">${monthViewHTML()}</section>`;
+}
+
+function renderCalViews() {
+  renderWeekly();
+  renderCalendar();
+}
+
 // ---------- view switching ----------
+// Tabs: Posts (#posts) · Weekly Calendar (#weekly-calendar) · Post Scheduling (#post-scheduling).
+const VIEW_HASH = { posts: "posts", weekly: "weekly-calendar", schedule: "post-scheduling" };
+function viewFromHash(h) {
+  h = (h || "").replace(/^#/, "");
+  if (h === "posts" || h === "review") return "posts";
+  if (h === "weekly-calendar" || h === "weekly") return "weekly";
+  if (h === "post-scheduling" || h === "schedule" || h === "calendar") return "schedule";
+  return null;
+}
 function setView(view) {
-  const isCal = view === "calendar";
-  document.body.classList.toggle("view-calendar", isCal);
-  document.getElementById("review-view").hidden = isCal;
-  document.getElementById("calendar-view").hidden = !isCal;
+  if (!VIEW_HASH[view]) view = "posts";
+  currentView = view;
+  ["posts", "weekly", "schedule"].forEach((v) => document.body.classList.toggle("view-" + v, v === view));
+  document.getElementById("review-view").hidden = view !== "posts";
+  document.getElementById("weekly-view").hidden = view !== "weekly";
+  document.getElementById("calendar-view").hidden = view !== "schedule";
   document.querySelectorAll(".view-tabs button").forEach((b) => b.classList.toggle("active", b.dataset.view === view));
   try { localStorage.setItem(CAL_VIEW_KEY, view); } catch (e) { /* ignore */ }
-  if (location.hash !== "#" + view) history.replaceState(null, "", "#" + view);
+  if (location.hash !== "#" + VIEW_HASH[view]) history.replaceState(null, "", "#" + VIEW_HASH[view]);
   clearInterval(calPollTimer);
-  if (isCal) {
-    renderCalendar();
-    calFetch().then(renderCalendar);
+  if (view !== "posts") {
+    renderCalViews();
+    calFetch().then(async () => {
+      if (hasLegacyThemes(cal)) await calMutate(migrateLegacyThemes);
+      renderCalViews();
+    });
     // Pick up teammates' changes; skip while someone is typing here.
     calPollTimer = setInterval(async () => {
       if (!calShared || document.hidden) return;
       const a = document.activeElement;
-      if (a && a.closest && a.closest("#calendar-view") && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return;
+      if (a && a.closest && a.closest("#calendar-view, #weekly-view") && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) return;
+      if (wkEditId) return;
       const before = cal.rev;
       await calFetch();
-      if (cal.rev !== before) renderCalendar();
+      if (cal.rev !== before) renderCalViews();
     }, 30000);
   }
 }
 
-// Approving a post in the modal should refresh the calendar's list too.
+// Approving a post in the modal should refresh the scheduling list too.
 const renderAllReview = renderAll;
 renderAll = function () {
   renderAllReview();
@@ -378,7 +539,12 @@ renderAll = function () {
 };
 
 document.addEventListener("DOMContentLoaded", () => {
-  let start = location.hash === "#calendar" ? "calendar" : location.hash === "#review" ? "review" : null;
-  if (!start) { try { start = localStorage.getItem(CAL_VIEW_KEY); } catch (e) { /* ignore */ } }
-  setView(start === "calendar" ? "calendar" : "review");
+  let start = viewFromHash(location.hash);
+  if (!start) {
+    try {
+      const saved = localStorage.getItem(CAL_VIEW_KEY);
+      start = saved === "review" ? "posts" : saved === "calendar" ? "schedule" : saved;
+    } catch (e) { /* ignore */ }
+  }
+  setView(VIEW_HASH[start] ? start : "posts");
 });

@@ -94,6 +94,9 @@ Rules:
   its formatting to the target locale: ${to === "en-US"
     ? "4,9% → 4.9% · 3.236 → 3,236 · 14 mil+ → 14k+ · US$ 1 → $1 · Nº 1 → No. 1"
     : "4.9% → 4,9% · 3,236 → 3.236 · 14k+ → 14 mil+ · $1 → US$ 1 · No. 1 → Nº 1"}.
+- Figures change format only, never value: keep every digit, decimal and
+  qualifier ("almost", "over", "~"), e.g. $1,058,527.97 → US$ 1.058.527,97,
+  79.59% → 79,59%. Never round or approximate.
 - Keep place, ward, school and programme names as they are (Ayalagaya, Arri,
   Dabil, Dareda Kati, Ayalagaya Secondary School).
 - Keep "[VERIFY: ...]" and "ASSET NEEDED" markers; translate only the text

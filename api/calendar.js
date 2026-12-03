@@ -1,4 +1,4 @@
-// /api/calendar — shared posting calendar + weekly themes (Vercel Node function)
+// /api/calendar — shared Weekly Calendar themes + Post Scheduling (Vercel Node function)
 //
 // The rest of the Content Studio keeps its state in each browser. The calendar
 // is meant for the whole team, so it lives in one shared document in a Redis
@@ -7,7 +7,7 @@
 // UPSTASH_REDIS_REST_TOKEN). Without a store the endpoint answers 503 and the
 // browser falls back to saving the calendar locally.
 //
-//   GET  /api/calendar               → the document { rev, updatedAt, weeks, slots }
+//   GET  /api/calendar               → the document { rev, updatedAt, weeks, slots, themes }
 //   PUT  /api/calendar { baseRev, doc } → { rev } — or 409 { doc } when someone
 //        else saved first; the browser re-applies its change on top and retries.
 
@@ -25,7 +25,7 @@ if r ~= tonumber(ARGV[2]) then return cur or '' end
 redis.call('SET', KEYS[1], ARGV[1])
 return 'OK'`;
 
-const empty = () => ({ rev: 0, updatedAt: null, weeks: {}, slots: [] });
+const empty = () => ({ rev: 0, updatedAt: null, weeks: {}, slots: [], themes: [] });
 
 const str = (v, n) => (typeof v === "string" ? v.slice(0, n) : "");
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -50,7 +50,12 @@ function clean(doc) {
     langs: (Array.isArray(s.langs) ? s.langs : []).filter((l) => l === "en-US" || l === "pt-BR"),
     note: str(s.note, 500), posted: !!s.posted,
   })).filter((s) => s.id && s.date && (s.postId || s.note));
-  return { weeks, slots };
+  // Weekly Calendar themes: one flat list, each tied to a week (its Monday).
+  const themes = (Array.isArray(doc && doc.themes) ? doc.themes : []).slice(0, 2000).map((t) => ({
+    id: str(t.id, 40), name: str(t.name, 200), category: str(t.category, 80),
+    week: DATE.test(t.week) ? t.week : "", comment: str(t.comment, 2000), createdAt: str(t.createdAt, 40),
+  })).filter((t) => t.id && t.name && t.week);
+  return { weeks, slots, themes };
 }
 
 module.exports = async (req, res) => {

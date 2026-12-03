@@ -172,6 +172,10 @@ Hard rules (from the knowledge base, restated for emphasis):
 - Never invent a statistic, name, place, date, quote, or currency figure. Only use
   facts found in the knowledge base text above. If a needed number isn't there,
   write "[VERIFY: ...]" inside the copy or notes field instead of guessing.
+- Copy every figure exactly as it is written in the knowledge base: same digits,
+  decimals and qualifiers ("almost", "over", "~"). Never round, approximate or
+  re-express a number ($1,058,527.97 stays $1,058,527.97, not "$1.06M"; 79.59%
+  stays 79.59%, not "80%"; "more than double" is not "2x").
 - Never claim an asset exists. If no matching photo/video is described in the
   knowledge base, set "assets" to "ASSET NEEDED: <describe the shot>".
 - Dignity, never rescue: never write "we saved / rescued / poor helpless" language.
@@ -409,6 +413,7 @@ module.exports = async (req, res) => {
     language = "both",
     slideCount = "",
     kformat = "carousel",
+    revisionNotes = [],
   } = body;
 
   const isKarimu = style === "karimu";
@@ -430,6 +435,11 @@ module.exports = async (req, res) => {
   const photoById = {};
   photos.forEach((p) => { photoById[p.id] = p; });
 
+  // Revision notes the team left on drafts in "Revise", sent by the browser.
+  const feedback = (Array.isArray(revisionNotes) ? revisionNotes : []).slice(0, 15)
+    .map((r) => `- "${String((r && r.title) || "").slice(0, 120)}": ${String((r && r.note) || "").slice(0, 400)}`)
+    .filter((l) => !/: $/.test(l)).join("\n");
+
   const requestBrief = `
 New content request from the social media team:
 - Number of posts requested: ${qty}
@@ -442,7 +452,10 @@ New content request from the social media team:
 - Topic / story / campaign: ${topic || "not specified — use your judgement based on the knowledge base and what's freshest (e.g. Dabil survey, Arri water, savings groups)"}
 - Assets the team says are available: ${assetsAvailable || "none supplied — flag ASSET NEEDED as appropriate"}
 - Extra notes from the requester: ${notes || "none"}
-`;
+${feedback ? `
+Team feedback on drafts currently sent back for revision ("Revise"). Apply these lessons to the new drafts and do not repeat the same problems:
+${feedback}
+` : ""}`;
 
   const systemPrompt = `You are the Karimu Comms Agent, the in-house content specialist for Karimu International Help Foundation. Ground every draft strictly in the following knowledge base. Do not use any fact, name, or figure that isn't in it.
 ${knowledge}

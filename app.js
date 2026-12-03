@@ -972,7 +972,80 @@ function initFilters() {
 
 // ---- request new posts ----
 function closeRequestModal() {
+  clearInterval(reqTimer);
   document.getElementById("request-modal-root").innerHTML = "";
+}
+
+// ---------- "Generating…" screen for + Request posts ----------
+// Covers the request form while the drafts are written, with the steps, a
+// running clock, and a result screen at the end — so it is always clear
+// whether something is happening.
+let reqTimer = null;
+let reqSteps = [];
+function reqProgressStart(steps) {
+  reqSteps = steps.map((label) => ({ label, state: "todo" }));
+  const box = document.getElementById("req-progress");
+  if (!box) return;
+  box.hidden = false;
+  const ov = document.getElementById("request-overlay");
+  if (ov) ov.scrollTop = 0;
+  box.scrollIntoView({ block: "start" });
+  const t0 = Date.now();
+  clearInterval(reqTimer);
+  const tick = () => {
+    const el = document.getElementById("req-elapsed");
+    if (!el) { clearInterval(reqTimer); return; }
+    const s = Math.floor((Date.now() - t0) / 1000);
+    el.textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+  };
+  reqTimer = setInterval(tick, 1000);
+  reqRenderProgress();
+  tick();
+}
+function reqProgressStep(i, label) {
+  reqSteps.forEach((st, k) => { if (k < i && st.state !== "warn") st.state = "done"; });
+  if (reqSteps[i]) { reqSteps[i].state = "active"; if (label) reqSteps[i].label = label; }
+  reqRenderProgress();
+}
+function reqRenderProgress() {
+  const list = document.getElementById("req-steps");
+  if (!list) return;
+  list.innerHTML = reqSteps.map((st) => `<li class="${st.state}"><span class="ic">${st.state === "done" ? "✓" : st.state === "warn" ? "!" : st.state === "active" ? '<i class="spin"></i>' : "•"}</span>${escapeHTML(st.label)}</li>`).join("");
+}
+function reqProgressHide() {
+  clearInterval(reqTimer);
+  const box = document.getElementById("req-progress");
+  if (box) box.hidden = true;
+}
+function reqProgressDone(posts, failures) {
+  clearInterval(reqTimer);
+  reqSteps.forEach((st) => { if (st.state !== "warn") st.state = "done"; });
+  const box = document.getElementById("req-progress");
+  if (!box) return;
+  const ids = posts.map((p) => p.id);
+  box.querySelector(".req-progress-card").innerHTML = `
+    <div class="req-done-mark">✓</div>
+    <h3>${posts.length} draft${posts.length > 1 ? "s" : ""} added as Pending</h3>
+    <ul class="req-done-list">${posts.map((p) => `<li>${escapeHTML(p.title || p.id)}<span class="muted"> · ${escapeHTML(p.pillar || "")}</span></li>`).join("")}</ul>
+    ${failures.length ? `<div class="req-error">The Português version could not be written for: ${escapeHTML(failures.join(", "))}. Open the post and use “+ Create Português version” to try again.</div>` : ""}
+    <div class="actions" style="justify-content:center;margin-top:14px;">
+      <button class="primary" onclick='reqShowNew(${JSON.stringify(ids)})'>View the drafts</button>
+      <button class="ghost" onclick="closeRequestModal(); openRequestModal();">Request more</button>
+    </div>`;
+}
+// Close the modal and scroll to the new drafts, highlighted for a moment.
+function reqShowNew(ids) {
+  closeRequestModal();
+  if (filters.status !== "all" || filters.search) {
+    filters.status = "all"; filters.search = "";
+    const st = document.getElementById("filter-status"), se = document.getElementById("filter-search");
+    if (st) st.value = "all";
+    if (se) se.value = "";
+    renderAll();
+  }
+  const cards = ids.map((id) => document.querySelector(`.card[data-id="${id}"]`)).filter(Boolean);
+  if (cards[0]) cards[0].scrollIntoView({ behavior: "smooth", block: "center" });
+  cards.forEach((c) => { c.classList.add("just-added"); setTimeout(() => c.classList.remove("just-added"), 6000); });
 }
 
 function openRequestModal() {
@@ -1126,6 +1199,15 @@ function openRequestModal() {
           <button class="ghost" onclick="closeRequestModal()">Cancel</button>
         </div>
       </section>
+
+      <div id="req-progress" class="req-progress" hidden>
+        <div class="req-progress-card">
+          <div class="req-spinner"></div>
+          <h3>Generating your drafts…</h3>
+          <div class="req-elapsed-row">Elapsed <b id="req-elapsed">0:00</b> · usually 30–90 seconds. Keep this window open.</div>
+          <ol id="req-steps" class="req-steps"></ol>
+        </div>
+      </div>
     </div>
   </div>`;
 
@@ -1195,14 +1277,33 @@ async function submitRequest() {
   }
 
   submitBtn.disabled = true;
-  statusBox.style.display = "block";
+
+  // Drafts sent back for revision: their notes go to the generator as lessons.
+  const revisionNotes = POSTS.filter((p) => getEntry(p.id).status === "review")
+    .map((p) => {
+      const revs = getEntry(p.id).revisions || [];
+      return { title: p.title, note: revs.length ? revs[revs.length - 1].note : "" };
+    })
+    .filter((r) => r.note).slice(0, 15);
+
+  const translating = style === "karimu" && language === "both";
+  const n = Number(qty);
+  const steps = [];
+  if (photoFiles.length) steps.push("Preparing " + photoFiles.length + " photo(s)");
+  const draftStep = steps.length;
+  steps.push("Drafting " + n + " post" + (n > 1 ? "s" : "") + (style === "karimu" ? (language === "pt-BR" ? " in Português" : " in English") : "") + " from the knowledge base" + (revisionNotes.length ? " (applying " + revisionNotes.length + " revision note" + (revisionNotes.length > 1 ? "s" : "") + ")" : ""));
+  const transStep = steps.length;
+  if (translating) steps.push("Writing the Português version");
+  const saveStep = steps.length;
+  steps.push("Adding the drafts to the queue as Pending");
+  reqProgressStart(steps);
 
   try {
     // Resize before the request so a failed photo is reported straight away
     // rather than after a minute of generation.
     let uploaded = [];
     if (photoFiles.length) {
-      statusBox.textContent = "Preparing " + photoFiles.length + " photo(s)…";
+      reqProgressStep(0);
       uploaded = await Promise.all(photoFiles.map(fileToResizedDataURL));
     }
     // The model never sees the photos, but it must know the slots will be
@@ -1212,11 +1313,11 @@ async function submitRequest() {
         uploaded.length + " photo(s) supplied by the requester and attached to these drafts; do not write ASSET NEEDED for the first " + uploaded.length + " photo slot(s)."
       : assetsAvailable;
 
-    statusBox.textContent = "Generating drafts — this can take up to a minute…";
+    reqProgressStep(draftStep);
     const resp = await fetch("/api/generate-posts", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ quantity: qty, channels, pillar, format, funnelStage, dateRange, topic, assetsAvailable: assetsNote, notes, style, language, slideCount, kformat }),
+      body: JSON.stringify({ quantity: qty, channels, pillar, format, funnelStage, dateRange, topic, assetsAvailable: assetsNote, notes, style, language, slideCount, kformat, revisionNotes }),
     });
     const data = await resp.json();
     if (!resp.ok) {
@@ -1237,7 +1338,7 @@ async function submitRequest() {
     if (style === "karimu" && language === "both") {
       for (let i = 0; i < newPosts.length; i++) {
         const p = newPosts[i];
-        statusBox.textContent = "Writing the " + LANGS[otherLanguage(langOf(p))].name + " version" + (newPosts.length > 1 ? " of post " + (i + 1) + " of " + newPosts.length : "") + "…";
+        reqProgressStep(transStep, "Writing the " + LANGS[otherLanguage(langOf(p))].name + " version" + (newPosts.length > 1 ? " — post " + (i + 1) + " of " + newPosts.length : ""));
         try {
           saveVersion(p, otherLanguage(langOf(p)), await requestTranslation(p, otherLanguage(langOf(p))));
         } catch (e) {
@@ -1245,6 +1346,9 @@ async function submitRequest() {
         }
       }
     }
+
+    if (translateFailures.length && reqSteps[transStep]) reqSteps[transStep].state = "warn";
+    reqProgressStep(saveStep);
 
     // Hand the uploads to the new drafts, one per photo slot, in order.
     if (uploaded.length) {
@@ -1266,15 +1370,14 @@ async function submitRequest() {
     POSTS.push(...newPosts);
     newPosts.forEach((p) => { if (p.pillar && !PILLAR_ORDER.includes(p.pillar)) PILLAR_ORDER.push(p.pillar); });
 
-    closeRequestModal();
     renderAll();
-    if (translateFailures.length) {
-      alert("The Português version could not be written for: " + translateFailures.join(", ") + ".\n\nOpen the post and use \"+ Create Português version\" to try again.");
-    }
+    reqProgressDone(newPosts, translateFailures);
   } catch (e) {
+    reqProgressHide();
     statusBox.style.display = "none";
     errBox.textContent = "Couldn't generate drafts: " + e.message;
     errBox.style.display = "block";
+    errBox.scrollIntoView({ behavior: "smooth", block: "center" });
     submitBtn.disabled = false;
   }
 }
