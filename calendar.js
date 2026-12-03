@@ -285,6 +285,171 @@ function calDrop(ev, date) {
   if (d.kind === "slot") calUpdateSlot(d.id, "date", date);
 }
 
+// ---------- Instagram (auto-publishing approved posts) ----------
+// Flow per scheduled slot: Prepare (slides → JPEGs on this site + caption)
+// → OK to publish (PIN, checked by the server) → published by the cron at
+// the slot's time, or "Publish now". The OK and the result are written by
+// the server; changing the slot after the OK drops it.
+let igStatus = null;          // /api/ig-status
+let igBusy = {};              // slotId → message while preparing/publishing
+let igPin = null;             // { slotId, action } while asking for the PIN
+let igLogOpen = false;
+
+async function igFetchStatus() {
+  try {
+    const r = await fetch("/api/ig-status", { cache: "no-store" });
+    igStatus = r.ok ? await r.json() : null;
+  } catch (e) { igStatus = null; }
+}
+
+// Which Instagram media a post becomes, or why it can't be auto-published.
+function igKindFor(post) {
+  if (!post) return { error: "post not in this browser" };
+  if (post.videos) return { error: "videos (Reels/Shorts) are not auto-published yet" };
+  if (!KarimuKit.isKarimuPost(post)) return { error: "only Karimu-style posts can be auto-published" };
+  const n = post.slides.length;
+  if (post.kformat === "reel-cover") return { error: "a Reel cover needs the video; not auto-published yet" };
+  if (post.kformat === "story") return { kind: "STORIES", n };
+  if (n > 10) return { error: "Instagram carousels take at most 10 slides" };
+  return { kind: n > 1 ? "CAROUSEL" : "IMAGE", n };
+}
+
+// Smallest-loss JPEG under ~850 KB (Instagram wants JPEG; the store takes < 1 MB).
+function canvasToJpeg(canvas) {
+  for (const q of [0.92, 0.86, 0.8, 0.72, 0.64, 0.56]) {
+    const d = canvas.toDataURL("image/jpeg", q);
+    if (d.length * 0.75 < 850 * 1024) return d;
+  }
+  throw new Error("slide image is too large");
+}
+
+async function igPrepare(slotId) {
+  const slot = cal.slots.find((x) => x.id === slotId);
+  const raw = slot && POSTS.find((p) => p.id === slot.postId);
+  if (!raw) return;
+  const post = withAssets(inLanguage(raw, slot.lang || languagesOf(raw)[0]));
+  const k = igKindFor(post);
+  if (k.error) { alert("Can't prepare: " + k.error + "."); return; }
+  try {
+    const media = [];
+    for (let i = 0; i < post.slides.length; i++) {
+      igBusy[slotId] = `Rendering slide ${i + 1} of ${post.slides.length}…`;
+      renderCalendar();
+      const jpeg = canvasToJpeg(await captureKarimuSlide(post, i));
+      const r = await fetch("/api/ig-image", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ dataUrl: jpeg }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || "upload failed (" + r.status + ")");
+      media.push(j.id);
+    }
+    const caption = [post.copy, (post.hashtags || []).join(" ")].filter(Boolean).join("\n\n").slice(0, 2200);
+    delete igBusy[slotId];
+    await calMutate((c) => {
+      const s = c.slots.find((x) => x.id === slotId);
+      if (s) s.ig = Object.assign({}, s.ig || {}, { media, kind: k.kind, caption, preparedAt: new Date().toISOString() });
+    });
+    await calFetch();
+  } catch (e) {
+    delete igBusy[slotId];
+    alert("Couldn't prepare for Instagram: " + e.message);
+  }
+  renderCalendar();
+}
+
+function igAskPin(slotId, action) { igPin = { slotId, action }; renderCalendar(); setTimeout(() => { const i = document.getElementById("ig-pin-input"); if (i) i.focus(); }, 0); }
+function igCancelPin() { igPin = null; renderCalendar(); }
+async function igSubmitPin(ev) {
+  ev.preventDefault();
+  const { slotId, action } = igPin || {};
+  const pin = ev.target.elements.pin.value;
+  igPin = null;
+  await igAction(slotId, action, pin);
+}
+async function igAction(slotId, action, pin) {
+  if (action === "publish" && !confirm(igStatus && igStatus.mode === "on"
+    ? "Publish this post to Karimu's Instagram now?"
+    : "Test this post now? (test mode: Instagram checks the images, nothing is published)")) return;
+  igBusy[slotId] = action === "publish" ? (igStatus && igStatus.mode === "on" ? "Publishing…" : "Testing with Instagram…") : "Saving…";
+  renderCalendar();
+  try {
+    const r = await fetch("/api/ig-ok", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slotId, action, pin }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || j.ok === false) alert(j.error || "Didn't work (" + r.status + ").");
+    else if (j.published && j.permalink) window.open(j.permalink, "_blank");
+  } catch (e) {
+    alert("Didn't work: " + e.message);
+  }
+  delete igBusy[slotId];
+  await calFetch();
+  await igFetchStatus();
+  renderCalendar();
+}
+
+function igSlotHTML(s, post) {
+  if (!calShared) return "";
+  if (s.channel !== "Instagram") return "";
+  const g = s.ig || {};
+  const k = igKindFor(post && withAssets(inLanguage(post, s.lang || languagesOf(post)[0])));
+  const approved = post && getEntry(post.id).status === "approved";
+  const busy = igBusy[s.id];
+  const base = location.origin;
+  let body;
+  if (g.status === "published") {
+    body = `<div class="ig-state ok">✓ Published${g.permalink ? ` · <a href="${escapeHTML(g.permalink)}" target="_blank" rel="noopener">view</a>` : ""}</div>`;
+  } else if (busy) {
+    body = `<div class="ig-state busy"><i class="spin"></i> ${escapeHTML(busy)}</div>`;
+  } else if (k.error) {
+    body = `<div class="ig-state muted">Auto-publish: ${escapeHTML(k.error)}</div>`;
+  } else if (!approved) {
+    body = `<div class="ig-state muted">Auto-publish: approve the post first</div>`;
+  } else if (!g.media || !g.media.length) {
+    body = `<button class="small ig-btn" onclick="igPrepare('${s.id}')">📷 Prepare for Instagram</button>`;
+  } else {
+    const pinForm = igPin && igPin.slotId === s.id ? `
+      <form class="ig-pin" onsubmit="igSubmitPin(event)">
+        <input id="ig-pin-input" name="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Your PIN" required />
+        <button class="small primary" type="submit">${igPin.action === "ok" ? "Give OK" : "Go"}</button>
+        <button class="small ghost" type="button" onclick="igCancelPin()">✕</button>
+      </form>` : "";
+    body = `
+      <div class="ig-ready">${g.media.length} image${g.media.length > 1 ? "s" : ""} ready (${g.kind === "STORIES" ? "Story" : g.kind === "CAROUSEL" ? "carousel" : "single"}) ·
+        <a href="${base}/ig/${g.media[0]}.jpg" target="_blank" rel="noopener">view</a> ·
+        <a href="javascript:void 0" onclick="igPrepare('${s.id}')">redo</a></div>
+      ${g.ok
+        ? `<div class="ig-state ok">✓ OK to publish <a href="javascript:void 0" class="ig-undo" onclick="igAction('${s.id}', 'revoke')">take back</a></div>`
+        : `<button class="small ig-btn ok" onclick="igAskPin('${s.id}', 'ok')">✓ OK to publish</button>`}
+      ${g.ok && igStatus && igStatus.mode !== "off" ? `<button class="small ghost ig-btn" onclick="igAskPin('${s.id}', 'publish')">${igStatus.mode === "on" ? "Publish now" : "Test now"}</button>` : ""}
+      ${pinForm}
+      ${!s.time && g.ok ? `<div class="cal-warn">Set a time to schedule it</div>` : ""}
+      ${g.status === "tested" ? `<div class="ig-state ok">✓ Test passed — Instagram accepted the images</div>` : ""}
+      ${g.status === "error" ? `<div class="cal-warn">Instagram: ${escapeHTML(g.error)}</div>` : ""}
+      ${g.status === "publishing" ? `<div class="cal-warn">Publishing in progress — check Instagram before retrying</div>` : ""}`;
+  }
+  return `<div class="ig-box"><div class="ig-head">Instagram</div>${body}</div>`;
+}
+
+function igPanelHTML() {
+  if (calShared === false) return "";
+  const st = igStatus;
+  if (!st) return `<div class="ig-panel"><b>Instagram auto-publishing</b> <span class="muted">— status unavailable</span></div>`;
+  const c = st.configured || {};
+  const missing = [
+    !c.token && "INSTAGRAM_ACCESS_TOKEN", !c.userId && "INSTAGRAM_USER_ID", !c.pin && "INSTAGRAM_APPROVER_PIN",
+  ].filter(Boolean);
+  const modeLabel = { off: "OFF", test: "TEST — checks only, nothing is published", on: "ON — publishing approved posts at their time" }[st.mode];
+  const log = (st.log || []).map((l) => `<li><span class="muted">${new Date(l.at).toLocaleString()}</span> · ${escapeHTML(l.result)} · ${escapeHTML(l.title || l.postId || "")}${l.error ? ` — <span class="cal-warn">${escapeHTML(l.error)}</span>` : ""}${l.permalink ? ` · <a href="${escapeHTML(l.permalink)}" target="_blank" rel="noopener">view</a>` : ""}</li>`).join("");
+  return `
+    <div class="ig-panel mode-${st.mode}">
+      <b>Instagram auto-publishing</b>
+      <span class="ig-mode">${modeLabel}</span>
+      ${st.account ? `<span>@${escapeHTML(st.account.username)}</span>` : ""}
+      ${st.quota && st.quota.total ? `<span class="muted">${st.quota.used}/${st.quota.total} API posts in 24h</span>` : ""}
+      ${!st.production ? `<span class="ig-note">Preview site: the automatic schedule only runs on the production site.</span>` : ""}
+      ${missing.length ? `<span class="cal-warn">Missing in Vercel: ${missing.join(", ")}</span>` : ""}
+      ${st.error ? `<span class="cal-warn">Instagram: ${escapeHTML(st.error)}</span>` : ""}
+      ${log ? `<details class="ig-log"${igLogOpen ? " open" : ""} ontoggle="igLogOpen = this.open"><summary>Activity</summary><ul>${log}</ul></details>` : ""}
+    </div>`;
+}
+
 // ---------- rendering ----------
 function slotHTML(s) {
   const post = s.postId && POSTS.find((p) => p.id === s.postId);
@@ -309,6 +474,7 @@ function slotHTML(s) {
            ${missing ? `<div class="cal-warn">Not in this browser's queue</div>` : ""}
            ${notApproved ? `<div class="cal-warn">No longer approved here</div>` : ""}`
         : `<div class="cal-slot-note">📝 ${escapeHTML(s.note)}</div>`}
+      ${s.postId ? igSlotHTML(s, post) : ""}
       <label class="cal-posted"><input type="checkbox" ${s.posted ? "checked" : ""} onchange="calUpdateSlot('${s.id}', 'posted', this.checked)" /> Posted</label>
     </div>`;
 }
@@ -365,6 +531,7 @@ function renderCalendar() {
         <textarea class="cal-notes" placeholder="Notes for the week: campaigns, dates, who does what…" onchange="calSaveNotes(this.value)">${escapeHTML(wk.notes)}</textarea>
       </details>
     </div>
+    ${igPanelHTML()}
 
     <div class="cal-body">
       <aside class="cal-approved">
@@ -543,6 +710,7 @@ function setView(view) {
     renderCalViews();
     calFetch().then(async () => {
       if (hasLegacyThemes(cal)) await calMutate(migrateLegacyThemes);
+      if (view === "schedule") await igFetchStatus();
       renderCalViews();
     });
     // Pick up teammates' changes; skip while someone is typing here.
@@ -553,7 +721,9 @@ function setView(view) {
       if (wkEditId) return;
       const before = cal.rev;
       await calFetch();
-      if (cal.rev !== before) renderCalViews();
+      const igBefore = JSON.stringify(igStatus);
+      if (currentView === "schedule") await igFetchStatus();
+      if (cal.rev !== before || JSON.stringify(igStatus) !== igBefore) renderCalViews();
     }, 30000);
   }
 }

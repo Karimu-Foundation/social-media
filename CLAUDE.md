@@ -1,7 +1,11 @@
 # Karimu Content Studio — working notes for Claude Code
 
 Internal tool for the Karimu social media team: review, approve and AI-draft
-posts. Nothing here publishes anywhere. Every draft needs a human to approve it.
+posts. Every draft needs a human to approve it. The only way anything reaches a
+social network is **Instagram auto-publishing** (below), and only for a post
+that is Approved, scheduled, and given the PIN-protected "OK to publish" — with
+the `INSTAGRAM_PUBLISHING` switch on. Claude sessions (including the weekly
+routine) never give that OK and never turn the switch on.
 
 ## Non-negotiable content rules
 
@@ -89,6 +93,27 @@ Static site + one serverless function. No build step; Vercel zero-config.
   Upstash for Redis in Vercel → Storage. Without them it answers 503 and the
   calendar is saved in the browser; the first shared load carries that copy
   over. Slots keep a snapshot of the post (title, pillar, format, channels).
+- **Instagram auto-publishing** (`lib/instagram.js`, `lib/ig-publish.js`,
+  `lib/calendar-doc.js`, `api/ig-image.js`, `api/ig-ok.js`, `api/ig-status.js`,
+  `api/ig-cron.js`; guide in `docs/instagram-publishing.md`). In Post
+  Scheduling, an Instagram slot of an Approved Karimu-style post can be
+  **Prepared** (the browser renders each slide to a JPEG ≤850 KB, uploads it to
+  `/api/ig-image`, stored in Redis 45 days and served publicly at
+  `/ig/<id>.jpg`; caption = copy + hashtags in the slot's language), then given
+  the **OK to publish** (`/api/ig-ok`, checked against `INSTAGRAM_APPROVER_PIN`;
+  10 wrong PINs lock it for 15 min). Vercel Cron (`vercel.json`, every 10 min,
+  production only) publishes OK'd slots whose time (São Paulo, `-03:00`) has
+  come and is < 24h late, max 3 per run; "Publish now" does it on demand.
+  Feed single/square → IMAGE, carousel → CAROUSEL (2–10), story → STORIES;
+  Reels/videos and kraft posts are not auto-published yet. The OK and the
+  result (`ig.ok`, `ig.status`, `ig.permalink`, …) are **owned by the
+  server**: `/api/calendar` ignores them from browsers, and any change to the
+  slot's post, date, time, language, images or caption drops the OK.
+  `INSTAGRAM_PUBLISHING`: `off` (default, nothing sent) | `test` (containers
+  created and checked, never published) | `on`. Token: `INSTAGRAM_ACCESS_TOKEN`
+  + `INSTAGRAM_USER_ID` (Instagram API with Instagram Login); the cron refreshes
+  it weekly and keeps the fresh one in Redis. Every attempt is logged
+  (`karimu:ig:log`, shown as "Activity").
 - `api/generate-posts.js` — calls the Anthropic API to draft new posts. Reads
   every file in `knowledge/` at request time and the photo library index.
   Needs `ANTHROPIC_API_KEY`; add `ANTHROPIC_WORKSPACE_ID` too if the key is

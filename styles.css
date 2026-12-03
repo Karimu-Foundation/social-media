@@ -641,3 +641,28 @@ button.danger { color: var(--flagged); }
 .ws-notes[open] { flex-basis: 100%; margin-left: 0; }
 .ws-notes[open] summary { margin-bottom: 6px; }
 .ws-notes .cal-notes { margin-top: 0; min-height: 54px; }
+
+/* ---- Instagram auto-publishing (Post Scheduling) ---- */
+.ig-panel { display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; background: var(--card-bg); border: 1px solid var(--border); border-left: 5px solid #bbb6a8; border-radius: 12px; padding: 9px 14px; margin-bottom: 14px; font-size: 13px; }
+.ig-panel.mode-test { border-left-color: var(--pending); }
+.ig-panel.mode-on { border-left-color: var(--approved); }
+.ig-mode { font-size: 11px; font-weight: 800; letter-spacing: .04em; padding: 2px 8px; border-radius: 999px; background: #efede4; color: var(--muted); }
+.mode-test .ig-mode { background: #fbf3dc; color: var(--pending); }
+.mode-on .ig-mode { background: #e7f3e8; color: var(--approved); }
+.ig-note { font-size: 12px; color: var(--muted); font-style: italic; }
+.ig-log { flex-basis: 100%; font-size: 12px; }
+.ig-log summary { cursor: pointer; color: var(--muted); font-weight: 700; }
+.ig-log ul { margin: 6px 0 0; padding-left: 18px; line-height: 1.6; }
+.ig-box { border-top: 1px dashed var(--border); padding-top: 5px; margin-top: 2px; display: flex; flex-direction: column; gap: 4px; }
+.ig-head { font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #b4446c; }
+.ig-btn { width: 100%; font-size: 11px; }
+.ig-btn.ok { background: var(--approved); color: #fff; border-color: var(--approved); }
+.ig-ready { font-size: 11px; color: var(--muted); }
+.ig-ready a, .ig-undo { color: var(--sky); }
+.ig-undo { font-weight: 400; margin-left: 4px; font-size: 10.5px; }
+.ig-state { font-size: 11px; font-weight: 700; display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.ig-state.ok { color: var(--approved); }
+.ig-state.busy { color: var(--sky); }
+.ig-state.muted { color: var(--muted); font-weight: 500; }
+.ig-pin { display: flex; gap: 4px; }
+.ig-pin input { min-width: 0; flex: 1; font: inherit; font-size: 11.5px; border: 1px solid var(--border); border-radius: 6px; padding: 3px 5px; }
