@@ -77,7 +77,7 @@ Static site + one serverless function. No build step; Vercel zero-config.
   `api/calendar.js`). Weekly Calendar: a form (theme name, theme from the
   content pillars / program themes, week, comments) that adds to a list in
   week order, each with Edit / Delete, and below it a read-only month view
-  that shows each week's themes (built from the list, not editable). Stored as
+  that shows each week's themes as full-width bars coloured by category over calendar squares (built from the list, not editable). Stored as
   `themes: [{ id, name, category, week, comment, createdAt }]`; the old
   per-week themes are migrated on first load. Post Scheduling: the week's
   themes (read-only chips) and notes, and a Mon–Sun grid where approved posts
