@@ -5,6 +5,24 @@
     },
     "api/translate-post.js": {
       "maxDuration": 60
+    },
+    "api/ig-cron.js": {
+      "maxDuration": 60
+    },
+    "api/ig-publish.js": {
+      "maxDuration": 60
     }
-  }
+  },
+  "rewrites": [
+    {
+      "source": "/ig/:id.jpg",
+      "destination": "/api/ig-image?id=:id"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/ig-cron",
+      "schedule": "*/10 * * * *"
+    }
+  ]
 }

@@ -285,6 +285,197 @@ function calDrop(ev, date) {
   if (d.kind === "slot") calUpdateSlot(d.id, "date", date);
 }
 
+// ---------- Instagram (auto-publishing approved posts) ----------
+// A post that is Approved in the Content Studio and scheduled here with the
+// Instagram channel and a time is published at that time by the cron
+// (/api/ig-cron) — the approval is the OK. Instagram needs the slides as
+// public JPEGs, and slides are drawn in the browser, so this page prepares
+// them automatically (and again whenever the post content changes).
+let igStatus = null;          // /api/ig-status
+let igBusy = {};              // slotId → message while preparing/publishing
+let igQueue = false;          // auto-prepare running
+let igFailed = {};            // slotId → last prepare error (not retried until reload)
+let igLogOpen = false;
+
+async function igFetchStatus() {
+  try {
+    const r = await fetch("/api/ig-status", { cache: "no-store" });
+    igStatus = r.ok ? await r.json() : null;
+  } catch (e) { igStatus = null; }
+}
+
+// Which Instagram media a post becomes, or why it can't be auto-published.
+function igKindFor(post) {
+  if (!post) return { error: "post not in this browser" };
+  if (post.videos) return { error: "videos (Reels/Shorts) are not auto-published yet" };
+  if (!KarimuKit.isKarimuPost(post)) return { error: "only Karimu-style posts can be auto-published" };
+  const n = post.slides.length;
+  if (post.kformat === "reel-cover") return { error: "a Reel cover needs the video; not auto-published yet" };
+  if (post.kformat === "story") return { kind: "STORIES", n };
+  if (n > 10) return { error: "Instagram carousels take at most 10 slides" };
+  return { kind: n > 1 ? "CAROUSEL" : "IMAGE", n };
+}
+
+// Fingerprint of what the images/caption are made from (post text + slides
+// in the slot's language). Uploaded photos are per browser, so they are left
+// out: otherwise two browsers would keep re-preparing each other's images.
+function igSrc(raw, lang) {
+  const p = inLanguage(raw, lang);
+  const t = JSON.stringify([p.copy, p.hashtags, p.slides, p.kformat, p.size]);
+  let h = 5381;
+  for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0;
+  return h.toString(16) + t.length.toString(16);
+}
+const igLangOf = (slot, raw) => slot.lang || languagesOf(raw)[0];
+
+// Smallest-loss JPEG under ~850 KB (Instagram wants JPEG; the store takes < 1 MB).
+function canvasToJpeg(canvas) {
+  for (const q of [0.92, 0.86, 0.8, 0.72, 0.64, 0.56]) {
+    const d = canvas.toDataURL("image/jpeg", q);
+    if (d.length * 0.75 < 850 * 1024) return d;
+  }
+  throw new Error("slide image is too large");
+}
+
+// Slots this browser should (re)prepare: Instagram, approved, supported,
+// not published, not more than a day in the past, images missing or stale.
+function igNeedsPrepare(s) {
+  if (!s.postId || s.channel !== "Instagram" || igFailed[s.id] || igBusy[s.id]) return false;
+  const g = s.ig || {};
+  if (g.status === "published" || g.status === "publishing") return false;
+  if (s.date < addDays(ymd(new Date()), -1)) return false;
+  const raw = POSTS.find((p) => p.id === s.postId);
+  if (!raw || getEntry(raw.id).status !== "approved") return false;
+  const lang = igLangOf(s, raw);
+  if (igKindFor(inLanguage(raw, lang)).error) return false;
+  return !(g.media && g.media.length) || g.src !== igSrc(raw, lang);
+}
+
+async function igPrepare(slotId) {
+  const slot = cal.slots.find((x) => x.id === slotId);
+  const raw = slot && POSTS.find((p) => p.id === slot.postId);
+  if (!raw) return;
+  const lang = igLangOf(slot, raw);
+  const post = withAssets(inLanguage(raw, lang));
+  const k = igKindFor(post);
+  if (k.error) throw new Error(k.error);
+  const media = [];
+  for (let i = 0; i < post.slides.length; i++) {
+    igBusy[slotId] = `Preparing images ${i + 1}/${post.slides.length}…`;
+    renderCalendar();
+    const jpeg = canvasToJpeg(await captureKarimuSlide(post, i));
+    const r = await fetch("/api/ig-image", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ dataUrl: jpeg }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || "upload failed (" + r.status + ")");
+    media.push(j.id);
+  }
+  const caption = [post.copy, (post.hashtags || []).join(" ")].filter(Boolean).join("\n\n").slice(0, 2200);
+  const src = igSrc(raw, lang);
+  await calMutate((c) => {
+    const s = c.slots.find((x) => x.id === slotId);
+    if (s) s.ig = Object.assign({}, s.ig || {}, { media, kind: k.kind, caption, src, preparedAt: new Date().toISOString() });
+  });
+}
+
+// Prepare everything that needs it, one slot at a time, in the background.
+async function igAutoPrepare() {
+  if (igQueue || !calShared || currentView !== "schedule") return;
+  igQueue = true;
+  try {
+    for (;;) {
+      const next = cal.slots.filter(igNeedsPrepare).sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")))[0];
+      if (!next) break;
+      try { await igPrepare(next.id); }
+      catch (e) { igFailed[next.id] = e.message; }
+      delete igBusy[next.id];
+      renderCalendar();
+    }
+  } finally { igQueue = false; }
+}
+
+async function igPublishNow(slotId) {
+  const on = igStatus && igStatus.mode === "on";
+  if (!confirm(on ? "Publish this post to Karimu's Instagram now?" : "Test this post now? (test mode: Instagram checks the images, nothing is published)")) return;
+  igBusy[slotId] = on ? "Publishing…" : "Testing with Instagram…";
+  renderCalendar();
+  try {
+    const r = await fetch("/api/ig-publish", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slotId }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || j.ok === false) alert(j.error || "Didn't work (" + r.status + ").");
+    else if (j.published && j.permalink) window.open(j.permalink, "_blank");
+  } catch (e) { alert("Didn't work: " + e.message); }
+  delete igBusy[slotId];
+  await calFetch();
+  await igFetchStatus();
+  renderCalendar();
+}
+function igRetry(slotId) { delete igFailed[slotId]; igAutoPrepare(); }
+
+function igWhen(s) {
+  const d = parseYmd(s.date);
+  return `${DAY_NAMES[(d.getDay() + 6) % 7]} ${d.getDate()} ${MONTHS[d.getMonth()]}${s.time ? " " + s.time : ""}`;
+}
+
+function igSlotHTML(s, post) {
+  if (!calShared || s.channel !== "Instagram") return "";
+  const g = s.ig || {};
+  const lang = post ? igLangOf(s, post) : "";
+  const k = igKindFor(post && inLanguage(post, lang));
+  const approved = post && getEntry(post.id).status === "approved";
+  const busy = igBusy[s.id];
+  const mode = igStatus ? igStatus.mode : "off";
+  const ready = g.media && g.media.length && post && g.src === igSrc(post, lang);
+  let body;
+  if (g.status === "published") {
+    body = `<div class="ig-state ok">✓ Published${g.permalink ? ` · <a href="${escapeHTML(g.permalink)}" target="_blank" rel="noopener">view</a>` : ""}</div>`;
+  } else if (busy) {
+    body = `<div class="ig-state busy"><i class="spin"></i> ${escapeHTML(busy)}</div>`;
+  } else if (k.error) {
+    body = `<div class="ig-state muted">Not auto-published: ${escapeHTML(k.error)}</div>`;
+  } else if (!approved) {
+    body = `<div class="ig-state muted">Waiting for approval — publishes once the post is Approved</div>`;
+  } else if (igFailed[s.id]) {
+    body = `<div class="cal-warn">Couldn't prepare the images: ${escapeHTML(igFailed[s.id])}</div><a href="javascript:void 0" class="ig-undo" onclick="igRetry('${s.id}')">try again</a>`;
+  } else if (!ready) {
+    body = `<div class="ig-state busy"><i class="spin"></i> Preparing images…</div>`;
+  } else {
+    const when = !s.time ? `<div class="cal-warn">Set a time to publish it</div>`
+      : mode === "on" ? `<div class="ig-state ok">⏱ Publishes ${escapeHTML(igWhen(s))}</div>`
+      : mode === "test" ? `<div class="ig-state muted">Test mode: checked at ${escapeHTML(igWhen(s))}, not published</div>`
+      : `<div class="ig-state muted">Ready · publishing is off</div>`;
+    body = `
+      <div class="ig-ready">${g.media.length} image${g.media.length > 1 ? "s" : ""} (${g.kind === "STORIES" ? "Story" : g.kind === "CAROUSEL" ? "carousel" : "single"}) ·
+        <a href="${location.origin}/ig/${g.media[0]}.jpg" target="_blank" rel="noopener">view</a></div>
+      ${when}
+      ${g.status === "tested" ? `<div class="ig-state ok">✓ Test passed — Instagram accepted the images</div>` : ""}
+      ${g.status === "error" ? `<div class="cal-warn">Instagram: ${escapeHTML(g.error)}</div>` : ""}
+      ${g.status === "publishing" ? `<div class="cal-warn">Publishing in progress — check Instagram before retrying</div>` : ""}
+      ${mode !== "off" && g.status !== "publishing" ? `<button class="small ghost ig-btn" onclick="igPublishNow('${s.id}')">${mode === "on" ? "Publish now" : "Test now"}</button>` : ""}`;
+  }
+  return `<div class="ig-box"><div class="ig-head">Instagram</div>${body}</div>`;
+}
+
+function igPanelHTML() {
+  if (calShared === false) return "";
+  const st = igStatus;
+  if (!st) return `<div class="ig-panel"><b>Instagram auto-publishing</b> <span class="muted">— status unavailable</span></div>`;
+  const c = st.configured || {};
+  const missing = [!c.token && "INSTAGRAM_ACCESS_TOKEN", !c.userId && "INSTAGRAM_USER_ID"].filter(Boolean);
+  const modeLabel = { off: "OFF — nothing is published", test: "TEST — checks only, nothing is published", on: "ON — Approved posts publish at their time" }[st.mode];
+  const log = (st.log || []).map((l) => `<li><span class="muted">${new Date(l.at).toLocaleString()}</span> · ${escapeHTML(l.result)} · ${escapeHTML(l.title || l.postId || "")}${l.error ? ` — <span class="cal-warn">${escapeHTML(l.error)}</span>` : ""}${l.permalink ? ` · <a href="${escapeHTML(l.permalink)}" target="_blank" rel="noopener">view</a>` : ""}</li>`).join("");
+  return `
+    <div class="ig-panel mode-${st.mode}">
+      <b>Instagram auto-publishing</b>
+      <span class="ig-mode">${modeLabel}</span>
+      ${st.account ? `<span>@${escapeHTML(st.account.username)}</span>` : ""}
+      ${st.quota && st.quota.total ? `<span class="muted">${st.quota.used}/${st.quota.total} API posts in 24h</span>` : ""}
+      ${!st.production ? `<span class="ig-note">Preview site: the automatic schedule only runs on the production site.</span>` : ""}
+      ${missing.length ? `<span class="cal-warn">Missing in Vercel: ${missing.join(", ")}</span>` : ""}
+      ${st.error ? `<span class="cal-warn">Instagram: ${escapeHTML(st.error)}</span>` : ""}
+      ${log ? `<details class="ig-log"${igLogOpen ? " open" : ""} ontoggle="igLogOpen = this.open"><summary>Activity</summary><ul>${log}</ul></details>` : ""}
+    </div>`;
+}
+
 // ---------- rendering ----------
 function slotHTML(s) {
   const post = s.postId && POSTS.find((p) => p.id === s.postId);
@@ -309,6 +500,7 @@ function slotHTML(s) {
            ${missing ? `<div class="cal-warn">Not in this browser's queue</div>` : ""}
            ${notApproved ? `<div class="cal-warn">No longer approved here</div>` : ""}`
         : `<div class="cal-slot-note">📝 ${escapeHTML(s.note)}</div>`}
+      ${s.postId ? igSlotHTML(s, post) : ""}
       <label class="cal-posted"><input type="checkbox" ${s.posted ? "checked" : ""} onchange="calUpdateSlot('${s.id}', 'posted', this.checked)" /> Posted</label>
     </div>`;
 }
@@ -316,6 +508,7 @@ function slotHTML(s) {
 function renderCalendar() {
   const root = document.getElementById("calendar-view");
   if (!root || root.hidden) return;
+  setTimeout(igAutoPrepare, 0);
   const wk = weekData(calWeek);
   const today = ymd(new Date());
   const days = [0, 1, 2, 3, 4, 5, 6].map((i) => addDays(calWeek, i));
@@ -326,7 +519,7 @@ function renderCalendar() {
     .sort((a, b) => countFor(a.id) - countFor(b.id));
 
   const weekThemes = themesForWeek(calWeek);
-  // One-line summary of the week's themes (edited in the Weekly Calendar tab).
+  // One-line, read-only summary of the week's themes (they are managed in the Weekly Calendar tab).
   const themeSummary = weekThemes.map((t) => `<span class="ws-item ${catClass(t.category)}" title="${escapeHTML([t.category, t.comment].filter(Boolean).join(" · "))}"><i></i>${escapeHTML(t.name)}</span>`).join("");
 
   const grid = days.map((d, i) => {
@@ -360,12 +553,12 @@ function renderCalendar() {
     <div class="week-summary">
       <span class="ws-label">Themes this week</span>
       ${themeSummary || `<span class="ws-none">None yet</span>`}
-      <a class="ws-edit" href="#weekly-calendar" onclick="setView('weekly'); return false;">${weekThemes.length ? "Edit" : "+ Add a theme"}</a>
       <details class="ws-notes"${wsNotesOpen ? " open" : ""} ontoggle="wsNotesOpen = this.open">
         <summary>📝 Week notes${wk.notes ? "" : " (none)"}</summary>
         <textarea class="cal-notes" placeholder="Notes for the week: campaigns, dates, who does what…" onchange="calSaveNotes(this.value)">${escapeHTML(wk.notes)}</textarea>
       </details>
     </div>
+    ${igPanelHTML()}
 
     <div class="cal-body">
       <aside class="cal-approved">
@@ -544,6 +737,7 @@ function setView(view) {
     renderCalViews();
     calFetch().then(async () => {
       if (hasLegacyThemes(cal)) await calMutate(migrateLegacyThemes);
+      if (view === "schedule") await igFetchStatus();
       renderCalViews();
     });
     // Pick up teammates' changes; skip while someone is typing here.
@@ -554,7 +748,9 @@ function setView(view) {
       if (wkEditId) return;
       const before = cal.rev;
       await calFetch();
-      if (cal.rev !== before) renderCalViews();
+      const igBefore = JSON.stringify(igStatus);
+      if (currentView === "schedule") await igFetchStatus();
+      if (cal.rev !== before || JSON.stringify(igStatus) !== igBefore) renderCalViews();
     }, 30000);
   }
 }

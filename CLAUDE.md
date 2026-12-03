@@ -1,7 +1,12 @@
 # Karimu Content Studio — working notes for Claude Code
 
 Internal tool for the Karimu social media team: review, approve and AI-draft
-posts. Nothing here publishes anywhere. Every draft needs a human to approve it.
+posts. Every draft needs a human to approve it. The only way anything reaches a
+social network is **Instagram auto-publishing** (below): a post that a person
+**Approved** and scheduled in Post Scheduling (Instagram channel + time) is
+published at that time, while the `INSTAGRAM_PUBLISHING` switch is on — the
+approval is the OK. Claude sessions (including the weekly routine) never
+approve posts, never schedule them for Instagram and never turn the switch on.
 
 ## Non-negotiable content rules
 
@@ -79,8 +84,8 @@ Static site + one serverless function. No build step; Vercel zero-config.
   week order, each with Edit / Delete, and below it a read-only month view
   that shows each week's themes as full-width bars coloured by category over calendar squares (built from the list, not editable). Stored as
   `themes: [{ id, name, category, week, comment, createdAt }]`; the old
-  per-week themes are migrated on first load. Post Scheduling: a one-line summary of the
-  week's themes (with an Edit link) and collapsible week notes, and a Mon–Sun grid where approved posts
+  per-week themes are migrated on first load. Post Scheduling: a one-line, read-only summary
+  of the week's themes and collapsible week notes, and a Mon–Sun grid where approved posts
   are dragged (or "+ Add"-ed) onto days, with time, channel, language,
   "Posted", plus free-text note slots. Both are **shared**: one document in Upstash Redis via
   `/api/calendar` (compare-and-set on `rev`; on 409 the browser re-applies its
@@ -89,6 +94,29 @@ Static site + one serverless function. No build step; Vercel zero-config.
   Upstash for Redis in Vercel → Storage. Without them it answers 503 and the
   calendar is saved in the browser; the first shared load carries that copy
   over. Slots keep a snapshot of the post (title, pillar, format, channels).
+- **Instagram auto-publishing** (`lib/instagram.js`, `lib/ig-publish.js`,
+  `lib/calendar-doc.js`, `api/ig-image.js`, `api/ig-publish.js`,
+  `api/ig-status.js`, `api/ig-cron.js`; guide in
+  `docs/instagram-publishing.md`). A Post Scheduling slot with the Instagram
+  channel whose post is **Approved** is published at its time — the approval is
+  the OK, and it is checked again at publishing time (a post moved back to
+  Revise is skipped). Instagram needs public JPEGs and slides are drawn in the
+  browser, so the Post Scheduling page **prepares them automatically**: each
+  slide → JPEG ≤850 KB → `/api/ig-image` (Redis, 45 days, public at
+  `/ig/<id>.jpg`), caption = copy + hashtags in the slot's language, plus a
+  fingerprint (`ig.src`) of the post content so a changed post is re-prepared
+  (uploaded photos are per browser and left out of the fingerprint). Vercel
+  Cron (`vercel.json`, every 10 min, production only) publishes approved,
+  prepared slots whose time (São Paulo, `-03:00`) has come and is < 24h late,
+  max 3 per run; "Publish now" (`/api/ig-publish`) does it on demand. Feed
+  single/square → IMAGE, carousel → CAROUSEL (2–10), story → STORIES;
+  Reels/videos and kraft posts are not auto-published yet. Results (`ig.status`,
+  `ig.permalink`, …) are owned by the server: `/api/calendar` ignores them from
+  browsers. `INSTAGRAM_PUBLISHING`: `off` (default, nothing sent) | `test`
+  (containers created and checked, never published) | `on`. Token:
+  `INSTAGRAM_ACCESS_TOKEN` + `INSTAGRAM_USER_ID` (Instagram API with Instagram
+  Login); the cron refreshes it weekly and keeps the fresh one in Redis. Every
+  attempt is logged (`karimu:ig:log`, shown as "Activity").
 - `api/generate-posts.js` — calls the Anthropic API to draft new posts. Reads
   every file in `knowledge/` at request time and the photo library index.
   Needs `ANTHROPIC_API_KEY`; add `ANTHROPIC_WORKSPACE_ID` too if the key is
