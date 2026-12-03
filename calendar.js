@@ -326,7 +326,7 @@ function renderCalendar() {
     .sort((a, b) => countFor(a.id) - countFor(b.id));
 
   const weekThemes = themesForWeek(calWeek);
-  // One-line summary of the week's themes (edited in the Weekly Calendar tab).
+  // One-line, read-only summary of the week's themes (they are managed in the Weekly Calendar tab).
   const themeSummary = weekThemes.map((t) => `<span class="ws-item ${catClass(t.category)}" title="${escapeHTML([t.category, t.comment].filter(Boolean).join(" · "))}"><i></i>${escapeHTML(t.name)}</span>`).join("");
 
   const grid = days.map((d, i) => {
@@ -360,7 +360,6 @@ function renderCalendar() {
     <div class="week-summary">
       <span class="ws-label">Themes this week</span>
       ${themeSummary || `<span class="ws-none">None yet</span>`}
-      <a class="ws-edit" href="#weekly-calendar" onclick="setView('weekly'); return false;">${weekThemes.length ? "Edit" : "+ Add a theme"}</a>
       <details class="ws-notes"${wsNotesOpen ? " open" : ""} ontoggle="wsNotesOpen = this.open">
         <summary>📝 Week notes${wk.notes ? "" : " (none)"}</summary>
         <textarea class="cal-notes" placeholder="Notes for the week: campaigns, dates, who does what…" onchange="calSaveNotes(this.value)">${escapeHTML(wk.notes)}</textarea>
