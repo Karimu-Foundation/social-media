@@ -286,13 +286,15 @@ function calDrop(ev, date) {
 }
 
 // ---------- Instagram (auto-publishing approved posts) ----------
-// Flow per scheduled slot: Prepare (slides → JPEGs on this site + caption)
-// → OK to publish (PIN, checked by the server) → published by the cron at
-// the slot's time, or "Publish now". The OK and the result are written by
-// the server; changing the slot after the OK drops it.
+// A post that is Approved in the Content Studio and scheduled here with the
+// Instagram channel and a time is published at that time by the cron
+// (/api/ig-cron) — the approval is the OK. Instagram needs the slides as
+// public JPEGs, and slides are drawn in the browser, so this page prepares
+// them automatically (and again whenever the post content changes).
 let igStatus = null;          // /api/ig-status
 let igBusy = {};              // slotId → message while preparing/publishing
-let igPin = null;             // { slotId, action } while asking for the PIN
+let igQueue = false;          // auto-prepare running
+let igFailed = {};            // slotId → last prepare error (not retried until reload)
 let igLogOpen = false;
 
 async function igFetchStatus() {
@@ -314,6 +316,18 @@ function igKindFor(post) {
   return { kind: n > 1 ? "CAROUSEL" : "IMAGE", n };
 }
 
+// Fingerprint of what the images/caption are made from (post text + slides
+// in the slot's language). Uploaded photos are per browser, so they are left
+// out: otherwise two browsers would keep re-preparing each other's images.
+function igSrc(raw, lang) {
+  const p = inLanguage(raw, lang);
+  const t = JSON.stringify([p.copy, p.hashtags, p.slides, p.kformat, p.size]);
+  let h = 5381;
+  for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0;
+  return h.toString(16) + t.length.toString(16);
+}
+const igLangOf = (slot, raw) => slot.lang || languagesOf(raw)[0];
+
 // Smallest-loss JPEG under ~850 KB (Instagram wants JPEG; the store takes < 1 MB).
 function canvasToJpeg(canvas) {
   for (const q of [0.92, 0.86, 0.8, 0.72, 0.64, 0.56]) {
@@ -323,106 +337,120 @@ function canvasToJpeg(canvas) {
   throw new Error("slide image is too large");
 }
 
+// Slots this browser should (re)prepare: Instagram, approved, supported,
+// not published, not more than a day in the past, images missing or stale.
+function igNeedsPrepare(s) {
+  if (!s.postId || s.channel !== "Instagram" || igFailed[s.id] || igBusy[s.id]) return false;
+  const g = s.ig || {};
+  if (g.status === "published" || g.status === "publishing") return false;
+  if (s.date < addDays(ymd(new Date()), -1)) return false;
+  const raw = POSTS.find((p) => p.id === s.postId);
+  if (!raw || getEntry(raw.id).status !== "approved") return false;
+  const lang = igLangOf(s, raw);
+  if (igKindFor(inLanguage(raw, lang)).error) return false;
+  return !(g.media && g.media.length) || g.src !== igSrc(raw, lang);
+}
+
 async function igPrepare(slotId) {
   const slot = cal.slots.find((x) => x.id === slotId);
   const raw = slot && POSTS.find((p) => p.id === slot.postId);
   if (!raw) return;
-  const post = withAssets(inLanguage(raw, slot.lang || languagesOf(raw)[0]));
+  const lang = igLangOf(slot, raw);
+  const post = withAssets(inLanguage(raw, lang));
   const k = igKindFor(post);
-  if (k.error) { alert("Can't prepare: " + k.error + "."); return; }
-  try {
-    const media = [];
-    for (let i = 0; i < post.slides.length; i++) {
-      igBusy[slotId] = `Rendering slide ${i + 1} of ${post.slides.length}…`;
-      renderCalendar();
-      const jpeg = canvasToJpeg(await captureKarimuSlide(post, i));
-      const r = await fetch("/api/ig-image", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ dataUrl: jpeg }) });
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(j.error || "upload failed (" + r.status + ")");
-      media.push(j.id);
-    }
-    const caption = [post.copy, (post.hashtags || []).join(" ")].filter(Boolean).join("\n\n").slice(0, 2200);
-    delete igBusy[slotId];
-    await calMutate((c) => {
-      const s = c.slots.find((x) => x.id === slotId);
-      if (s) s.ig = Object.assign({}, s.ig || {}, { media, kind: k.kind, caption, preparedAt: new Date().toISOString() });
-    });
-    await calFetch();
-  } catch (e) {
-    delete igBusy[slotId];
-    alert("Couldn't prepare for Instagram: " + e.message);
+  if (k.error) throw new Error(k.error);
+  const media = [];
+  for (let i = 0; i < post.slides.length; i++) {
+    igBusy[slotId] = `Preparing images ${i + 1}/${post.slides.length}…`;
+    renderCalendar();
+    const jpeg = canvasToJpeg(await captureKarimuSlide(post, i));
+    const r = await fetch("/api/ig-image", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ dataUrl: jpeg }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || "upload failed (" + r.status + ")");
+    media.push(j.id);
   }
-  renderCalendar();
+  const caption = [post.copy, (post.hashtags || []).join(" ")].filter(Boolean).join("\n\n").slice(0, 2200);
+  const src = igSrc(raw, lang);
+  await calMutate((c) => {
+    const s = c.slots.find((x) => x.id === slotId);
+    if (s) s.ig = Object.assign({}, s.ig || {}, { media, kind: k.kind, caption, src, preparedAt: new Date().toISOString() });
+  });
 }
 
-function igAskPin(slotId, action) { igPin = { slotId, action }; renderCalendar(); setTimeout(() => { const i = document.getElementById("ig-pin-input"); if (i) i.focus(); }, 0); }
-function igCancelPin() { igPin = null; renderCalendar(); }
-async function igSubmitPin(ev) {
-  ev.preventDefault();
-  const { slotId, action } = igPin || {};
-  const pin = ev.target.elements.pin.value;
-  igPin = null;
-  await igAction(slotId, action, pin);
+// Prepare everything that needs it, one slot at a time, in the background.
+async function igAutoPrepare() {
+  if (igQueue || !calShared || currentView !== "schedule") return;
+  igQueue = true;
+  try {
+    for (;;) {
+      const next = cal.slots.filter(igNeedsPrepare).sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")))[0];
+      if (!next) break;
+      try { await igPrepare(next.id); }
+      catch (e) { igFailed[next.id] = e.message; }
+      delete igBusy[next.id];
+      renderCalendar();
+    }
+  } finally { igQueue = false; }
 }
-async function igAction(slotId, action, pin) {
-  if (action === "publish" && !confirm(igStatus && igStatus.mode === "on"
-    ? "Publish this post to Karimu's Instagram now?"
-    : "Test this post now? (test mode: Instagram checks the images, nothing is published)")) return;
-  igBusy[slotId] = action === "publish" ? (igStatus && igStatus.mode === "on" ? "Publishing…" : "Testing with Instagram…") : "Saving…";
+
+async function igPublishNow(slotId) {
+  const on = igStatus && igStatus.mode === "on";
+  if (!confirm(on ? "Publish this post to Karimu's Instagram now?" : "Test this post now? (test mode: Instagram checks the images, nothing is published)")) return;
+  igBusy[slotId] = on ? "Publishing…" : "Testing with Instagram…";
   renderCalendar();
   try {
-    const r = await fetch("/api/ig-ok", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slotId, action, pin }) });
+    const r = await fetch("/api/ig-publish", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slotId }) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok || j.ok === false) alert(j.error || "Didn't work (" + r.status + ").");
     else if (j.published && j.permalink) window.open(j.permalink, "_blank");
-  } catch (e) {
-    alert("Didn't work: " + e.message);
-  }
+  } catch (e) { alert("Didn't work: " + e.message); }
   delete igBusy[slotId];
   await calFetch();
   await igFetchStatus();
   renderCalendar();
 }
+function igRetry(slotId) { delete igFailed[slotId]; igAutoPrepare(); }
+
+function igWhen(s) {
+  const d = parseYmd(s.date);
+  return `${DAY_NAMES[(d.getDay() + 6) % 7]} ${d.getDate()} ${MONTHS[d.getMonth()]}${s.time ? " " + s.time : ""}`;
+}
 
 function igSlotHTML(s, post) {
-  if (!calShared) return "";
-  if (s.channel !== "Instagram") return "";
+  if (!calShared || s.channel !== "Instagram") return "";
   const g = s.ig || {};
-  const k = igKindFor(post && withAssets(inLanguage(post, s.lang || languagesOf(post)[0])));
+  const lang = post ? igLangOf(s, post) : "";
+  const k = igKindFor(post && inLanguage(post, lang));
   const approved = post && getEntry(post.id).status === "approved";
   const busy = igBusy[s.id];
-  const base = location.origin;
+  const mode = igStatus ? igStatus.mode : "off";
+  const ready = g.media && g.media.length && post && g.src === igSrc(post, lang);
   let body;
   if (g.status === "published") {
     body = `<div class="ig-state ok">✓ Published${g.permalink ? ` · <a href="${escapeHTML(g.permalink)}" target="_blank" rel="noopener">view</a>` : ""}</div>`;
   } else if (busy) {
     body = `<div class="ig-state busy"><i class="spin"></i> ${escapeHTML(busy)}</div>`;
   } else if (k.error) {
-    body = `<div class="ig-state muted">Auto-publish: ${escapeHTML(k.error)}</div>`;
+    body = `<div class="ig-state muted">Not auto-published: ${escapeHTML(k.error)}</div>`;
   } else if (!approved) {
-    body = `<div class="ig-state muted">Auto-publish: approve the post first</div>`;
-  } else if (!g.media || !g.media.length) {
-    body = `<button class="small ig-btn" onclick="igPrepare('${s.id}')">📷 Prepare for Instagram</button>`;
+    body = `<div class="ig-state muted">Waiting for approval — publishes once the post is Approved</div>`;
+  } else if (igFailed[s.id]) {
+    body = `<div class="cal-warn">Couldn't prepare the images: ${escapeHTML(igFailed[s.id])}</div><a href="javascript:void 0" class="ig-undo" onclick="igRetry('${s.id}')">try again</a>`;
+  } else if (!ready) {
+    body = `<div class="ig-state busy"><i class="spin"></i> Preparing images…</div>`;
   } else {
-    const pinForm = igPin && igPin.slotId === s.id ? `
-      <form class="ig-pin" onsubmit="igSubmitPin(event)">
-        <input id="ig-pin-input" name="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Your PIN" required />
-        <button class="small primary" type="submit">${igPin.action === "ok" ? "Give OK" : "Go"}</button>
-        <button class="small ghost" type="button" onclick="igCancelPin()">✕</button>
-      </form>` : "";
+    const when = !s.time ? `<div class="cal-warn">Set a time to publish it</div>`
+      : mode === "on" ? `<div class="ig-state ok">⏱ Publishes ${escapeHTML(igWhen(s))}</div>`
+      : mode === "test" ? `<div class="ig-state muted">Test mode: checked at ${escapeHTML(igWhen(s))}, not published</div>`
+      : `<div class="ig-state muted">Ready · publishing is off</div>`;
     body = `
-      <div class="ig-ready">${g.media.length} image${g.media.length > 1 ? "s" : ""} ready (${g.kind === "STORIES" ? "Story" : g.kind === "CAROUSEL" ? "carousel" : "single"}) ·
-        <a href="${base}/ig/${g.media[0]}.jpg" target="_blank" rel="noopener">view</a> ·
-        <a href="javascript:void 0" onclick="igPrepare('${s.id}')">redo</a></div>
-      ${g.ok
-        ? `<div class="ig-state ok">✓ OK to publish <a href="javascript:void 0" class="ig-undo" onclick="igAction('${s.id}', 'revoke')">take back</a></div>`
-        : `<button class="small ig-btn ok" onclick="igAskPin('${s.id}', 'ok')">✓ OK to publish</button>`}
-      ${g.ok && igStatus && igStatus.mode !== "off" ? `<button class="small ghost ig-btn" onclick="igAskPin('${s.id}', 'publish')">${igStatus.mode === "on" ? "Publish now" : "Test now"}</button>` : ""}
-      ${pinForm}
-      ${!s.time && g.ok ? `<div class="cal-warn">Set a time to schedule it</div>` : ""}
+      <div class="ig-ready">${g.media.length} image${g.media.length > 1 ? "s" : ""} (${g.kind === "STORIES" ? "Story" : g.kind === "CAROUSEL" ? "carousel" : "single"}) ·
+        <a href="${location.origin}/ig/${g.media[0]}.jpg" target="_blank" rel="noopener">view</a></div>
+      ${when}
       ${g.status === "tested" ? `<div class="ig-state ok">✓ Test passed — Instagram accepted the images</div>` : ""}
       ${g.status === "error" ? `<div class="cal-warn">Instagram: ${escapeHTML(g.error)}</div>` : ""}
-      ${g.status === "publishing" ? `<div class="cal-warn">Publishing in progress — check Instagram before retrying</div>` : ""}`;
+      ${g.status === "publishing" ? `<div class="cal-warn">Publishing in progress — check Instagram before retrying</div>` : ""}
+      ${mode !== "off" && g.status !== "publishing" ? `<button class="small ghost ig-btn" onclick="igPublishNow('${s.id}')">${mode === "on" ? "Publish now" : "Test now"}</button>` : ""}`;
   }
   return `<div class="ig-box"><div class="ig-head">Instagram</div>${body}</div>`;
 }
@@ -432,10 +460,8 @@ function igPanelHTML() {
   const st = igStatus;
   if (!st) return `<div class="ig-panel"><b>Instagram auto-publishing</b> <span class="muted">— status unavailable</span></div>`;
   const c = st.configured || {};
-  const missing = [
-    !c.token && "INSTAGRAM_ACCESS_TOKEN", !c.userId && "INSTAGRAM_USER_ID", !c.pin && "INSTAGRAM_APPROVER_PIN",
-  ].filter(Boolean);
-  const modeLabel = { off: "OFF", test: "TEST — checks only, nothing is published", on: "ON — publishing approved posts at their time" }[st.mode];
+  const missing = [!c.token && "INSTAGRAM_ACCESS_TOKEN", !c.userId && "INSTAGRAM_USER_ID"].filter(Boolean);
+  const modeLabel = { off: "OFF — nothing is published", test: "TEST — checks only, nothing is published", on: "ON — Approved posts publish at their time" }[st.mode];
   const log = (st.log || []).map((l) => `<li><span class="muted">${new Date(l.at).toLocaleString()}</span> · ${escapeHTML(l.result)} · ${escapeHTML(l.title || l.postId || "")}${l.error ? ` — <span class="cal-warn">${escapeHTML(l.error)}</span>` : ""}${l.permalink ? ` · <a href="${escapeHTML(l.permalink)}" target="_blank" rel="noopener">view</a>` : ""}</li>`).join("");
   return `
     <div class="ig-panel mode-${st.mode}">
@@ -482,6 +508,7 @@ function slotHTML(s) {
 function renderCalendar() {
   const root = document.getElementById("calendar-view");
   if (!root || root.hidden) return;
+  setTimeout(igAutoPrepare, 0);
   const wk = weekData(calWeek);
   const today = ymd(new Date());
   const days = [0, 1, 2, 3, 4, 5, 6].map((i) => addDays(calWeek, i));

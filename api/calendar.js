@@ -9,9 +9,8 @@
 //   PUT  /api/calendar { baseRev, doc } → { rev } — or 409 { doc } when someone
 //        else saved first; the browser re-applies its change on top and retries.
 //
-// Instagram fields on a slot (ig.ok, ig.status, …) are owned by the server:
-// a browser save can't set them, and changing what was OK'd drops the OK
-// (see lib/calendar-doc.js).
+// Instagram results on a slot (ig.status, ig.permalink, …) are owned by the server:
+// a browser save can't set them (see lib/calendar-doc.js).
 
 const { configured, notConfigured, readBody } = require("../lib/store");
 const calDoc = require("../lib/calendar-doc");

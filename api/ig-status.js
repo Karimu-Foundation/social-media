@@ -14,7 +14,6 @@ module.exports = async (req, res) => {
       store: configured(),
       token: !!(await ig.getToken().catch(() => null)),
       userId: !!ig.userId(),
-      pin: !!process.env.INSTAGRAM_APPROVER_PIN,
       publicUrl: !!baseUrl(),
     },
     production: process.env.VERCEL_ENV === "production",

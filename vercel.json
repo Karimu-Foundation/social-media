@@ -9,7 +9,7 @@
     "api/ig-cron.js": {
       "maxDuration": 60
     },
-    "api/ig-ok.js": {
+    "api/ig-publish.js": {
       "maxDuration": 60
     }
   },

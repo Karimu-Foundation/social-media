@@ -1,9 +1,9 @@
 # Instagram auto-publishing — setup and validation
 
-Approved posts in the Content Studio can be published to Karimu's Instagram
-automatically, at the time set in **Post Scheduling** — but only after a
-person gives each one the **OK to publish** with the approver PIN, and only
-while the switch `INSTAGRAM_PUBLISHING` is on.
+Posts that are **Approved** in the Content Studio and scheduled in **Post
+Scheduling** with the **Instagram** channel and a **time** are published to
+Karimu's Instagram automatically at that time. The approval is the OK. The
+master switch `INSTAGRAM_PUBLISHING` must be on.
 
 ## What goes out, and when
 
@@ -11,58 +11,66 @@ A slot is published only if **all** of these are true:
 
 1. `INSTAGRAM_PUBLISHING` = `on` (with `test`, Instagram checks the images but
    nothing is published; with `off`, nothing is sent at all).
-2. The slot's channel is **Instagram** and its post is **Approved** (✓ Approve
-   in the Posts tab).
-3. The slot was **Prepared for Instagram** (images + caption) and has the
-   **OK to publish** (PIN).
-4. The slot has a **time**, that time has come (São Paulo time), and it is less
-   than 24 hours late. Vercel Cron checks every 10 minutes, on the production
-   site only.
+2. Its post is **Approved** (✓ Approve in the Posts tab) — checked again at the
+   moment of publishing, so a post moved back to Revise is skipped.
+3. The slot's channel is **Instagram** and it has a **time**.
+4. That time has come (São Paulo time) and it is less than 24 hours late.
+   Vercel Cron checks every 10 minutes, on the production site only.
 
-Changing the slot after the OK (post, day, time, language, images, caption)
-cancels the OK. Published slots show "✓ Published" with a link and are marked
-Posted. Supported: single image, square, carousel (2–10 slides), Story.
+The images are prepared **automatically** by the Post Scheduling page (the
+slides are drawn in the browser): as soon as a post is approved and on the
+calendar, opening Post Scheduling turns its slides into JPEGs and its text +
+hashtags into the caption, in the slot's language. If the post changes, they
+are prepared again. A slot shows "⏱ Publishes Thu 4 Dec 10:00" when it is
+ready; after publishing it shows "✓ Published" with a link and is marked
+Posted.
+
+Supported: single image, square, carousel (2–10 slides), Story.
 Not yet: Reels / videos, kraft-style posts.
 
-## Vercel environment variables
+## Vercel
 
-Project **karimu-posts-app** → Settings → Environment Variables.
+Project **karimu-posts-app**:
 
-| Name | Value | Environments |
-|---|---|---|
-| `INSTAGRAM_ACCESS_TOKEN` | token from the Meta app (API setup with Instagram login → Generate token) | Production, Preview |
-| `INSTAGRAM_USER_ID` | the Instagram account id shown next to the token | Production, Preview |
-| `INSTAGRAM_APPROVER_PIN` | a PIN only the approver knows (6+ digits) | Production, Preview |
-| `INSTAGRAM_PUBLISHING` | `off` to start; `test` to validate; `on` to go live | **Production only** — leave it unset on Preview, so a preview can never publish |
-| `CRON_SECRET` | any long random text (Vercel sends it to the cron) | Production |
+1. **Storage** — Upstash for Redis connected (already used for sharing).
+2. **Settings → Environment Variables**
 
-Never paste the token in chat, email or code. Redeploy after changing a
-variable (Deployments → ⋯ → Redeploy) so the functions see it.
+   | Name | Value | Environments |
+   |---|---|---|
+   | `INSTAGRAM_ACCESS_TOKEN` | token from the Meta app (API setup with Instagram login → Generate token) | Production, Preview |
+   | `INSTAGRAM_USER_ID` | the Instagram account id shown next to the token | Production, Preview |
+   | `INSTAGRAM_PUBLISHING` | `off` to start; `test` to validate; `on` to go live | **Production only** — leave it unset on Preview, so a preview can never publish |
+   | `CRON_SECRET` | any long random text (Vercel sends it to the cron) | Production |
+
+   Never paste the token in chat, email or code.
+3. **Deploy to production** (merge by an account in the Vercel team). The cron
+   in `vercel.json` then appears under **Settings → Cron Jobs** — keep it enabled.
+4. **Redeploy** after adding or changing a variable (Deployments → ⋯ on the
+   production deployment → Redeploy).
+5. **Settings → Deployment Protection**: the production site must stay public
+   (Instagram downloads the images from it). Protecting previews only is fine.
 
 ## Validation, step by step
 
-1. **Preview (no publishing possible).** Open the preview link → Post
-   Scheduling. The "Instagram auto-publishing" bar should show the account
-   (@…) — that proves the token works. Schedule an approved post, set the
-   channel to Instagram, click **Prepare for Instagram**, open "view" to check
-   the image, give the **OK** with the PIN, then **take it back**.
-2. **Production in `test` mode.** Merge, set `INSTAGRAM_PUBLISHING=test`,
-   redeploy. On one prepared, OK'd post click **Test now**: Instagram fetches
-   the images and checks them, and nothing is published. "✓ Test passed" means
-   the whole chain works.
+1. **Preview (cannot publish).** Open the preview link → Post Scheduling. The
+   "Instagram auto-publishing" bar shows the account (@…) — the token works.
+   Schedule an approved post on Instagram: its images are prepared by
+   themselves; open "view" to check them.
+2. **Production in `test` mode.** Set `INSTAGRAM_PUBLISHING=test`, redeploy,
+   and click **Test now** on one ready post: Instagram downloads and checks the
+   images, nothing is published. "✓ Test passed" means the chain works.
 3. **First real post.** Set `INSTAGRAM_PUBLISHING=on`, redeploy, and use
-   **Publish now** on one post. Check it on Instagram.
-4. **Automatic schedule.** From then on, OK'd posts go out at their time.
-   Set `INSTAGRAM_PUBLISHING=off` and redeploy at any moment to stop
-   everything.
+   **Publish now** on one post (or give it a time a few minutes ahead).
+4. **From then on** approved posts on the calendar go out at their time. Set
+   `INSTAGRAM_PUBLISHING=off` and redeploy at any moment to stop everything.
 
 ## Notes
 
+- Images are prepared when someone opens Post Scheduling. Scheduling is done
+  there, so this normally happens right away; if a post is approved later,
+  open Post Scheduling once so its images get prepared.
 - The token lasts about 60 days; the cron refreshes it weekly and keeps the
   new one in the shared store. If Instagram ever says the token is invalid,
   generate a new one in the Meta app and update `INSTAGRAM_ACCESS_TOKEN`.
-- Instagram allows a limited number of API posts per 24 hours; the bar shows
-  the current usage.
-- Prepared images live in the shared store for 45 days; prepare again if a
-  slot is older than that.
+- Instagram limits API posts per 24 hours; the bar shows the current usage.
 - Every attempt (test, published, error) is listed under **Activity**.
