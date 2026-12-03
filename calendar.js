@@ -28,6 +28,7 @@ let calSyncMsg = "";
 let calApprovedFilter = "";
 let calPollTimer = null;
 let currentView = "posts";
+let wsNotesOpen = false;             // "Week notes" kept open across re-renders
 let wkEditId = null;                 // theme being edited in the Weekly Calendar list
 let wkMonth = ymd(new Date()).slice(0, 8) + "01"; // month shown in the read-only month view
 
@@ -325,7 +326,8 @@ function renderCalendar() {
     .sort((a, b) => countFor(a.id) - countFor(b.id));
 
   const weekThemes = themesForWeek(calWeek);
-  const themeChips = weekThemes.map((t) => `<span class="wk-chip" title="${escapeHTML(t.comment || "")}">${escapeHTML(t.name)}${t.category ? ` <em>${escapeHTML(t.category)}</em>` : ""}</span>`).join("");
+  // One-line summary of the week's themes (edited in the Weekly Calendar tab).
+  const themeSummary = weekThemes.map((t) => `<span class="ws-item ${catClass(t.category)}" title="${escapeHTML([t.category, t.comment].filter(Boolean).join(" · "))}"><i></i>${escapeHTML(t.name)}</span>`).join("");
 
   const grid = days.map((d, i) => {
     const slots = cal.slots.filter((s) => s.date === d).sort((a, b) => (a.time || "99").localeCompare(b.time || "99"));
@@ -355,11 +357,15 @@ function renderCalendar() {
     </div>
     ${calShared === false ? `<div class="cal-banner">The calendar is saved <b>in this browser only</b> until a shared store is connected (Vercel → Storage → Upstash for Redis, on this project). After that, everyone sees and edits the same calendar, and what is saved here is carried over.</div>` : ""}
 
-    <section class="cal-themes">
-      <h3>This week's themes <span class="muted">— edit them in the <a href="#weekly-calendar" onclick="setView('weekly'); return false;">Weekly Calendar</a> tab</span></h3>
-      <div class="wk-chips">${themeChips || `<span class="cal-empty">No themes for this week yet.</span>`}</div>
-      <textarea class="cal-notes" placeholder="Notes for the week: campaigns, dates, who does what…" onchange="calSaveNotes(this.value)">${escapeHTML(wk.notes)}</textarea>
-    </section>
+    <div class="week-summary">
+      <span class="ws-label">Themes this week</span>
+      ${themeSummary || `<span class="ws-none">None yet</span>`}
+      <a class="ws-edit" href="#weekly-calendar" onclick="setView('weekly'); return false;">${weekThemes.length ? "Edit" : "+ Add a theme"}</a>
+      <details class="ws-notes"${wsNotesOpen ? " open" : ""} ontoggle="wsNotesOpen = this.open">
+        <summary>📝 Week notes${wk.notes ? "" : " (none)"}</summary>
+        <textarea class="cal-notes" placeholder="Notes for the week: campaigns, dates, who does what…" onchange="calSaveNotes(this.value)">${escapeHTML(wk.notes)}</textarea>
+      </details>
+    </div>
 
     <div class="cal-body">
       <aside class="cal-approved">
@@ -405,33 +411,55 @@ function themeFormFields(t) {
     <textarea name="comment" rows="2" placeholder="Comments (optional): angle, who, links…">${escapeHTML(t.comment || "")}</textarea>`;
 }
 
+// Colour per theme category: pillars and program themes share the brand's
+// pillar colours (knowledge/10-karimu-carousel-style.md).
+const CAT_COLORS = {
+  "Karimu Impact Stories": "blue", "Karimu Talks": "purple", "Karimu Transformed Volunteers": "green",
+  "Shorts & Reels": "orange", "Institutional & Special Dates": "navy", "Newsletter & Channel Push": "yellow",
+  "Fundraising Support": "rust",
+  "Education": "purple", "Health & maternal care": "green", "Water & sanitation": "blue",
+  "Income generation": "orange", "Girls & women": "rust", "Community leadership & governance": "teal",
+  "Transparency & efficiency": "navy",
+};
+function catClass(cat) { return "cat-" + (CAT_COLORS[cat] || "gray"); }
+
 function monthViewHTML() {
   const first = parseYmd(wkMonth);
   const y = first.getFullYear(), m = first.getMonth();
   const last = new Date(y, m + 1, 0);
   const today = ymd(new Date());
+  const thisWeek = mondayOf(new Date());
   const rows = [];
   for (let wk = mondayOf(first); parseYmd(wk) <= last; wk = addDays(wk, 7)) {
+    const ts = themesForWeek(wk).sort((a, b) => (a.createdAt || "").localeCompare(b.createdAt || ""));
+    const span = ts.length + 2; // day-number row + one row per theme + filler
+    // Day cells run the full height of the week row, so the theme bars sit
+    // on top of real calendar squares.
     const days = [0, 1, 2, 3, 4, 5, 6].map((i) => {
       const d = addDays(wk, i), dt = parseYmd(d);
-      return `<div class="mv-day${dt.getMonth() !== m ? " out" : ""}${d === today ? " today" : ""}">${dt.getDate()}</div>`;
+      const label = dt.getDate() === 1 ? `<span class="mv-mon">${MONTHS[dt.getMonth()]} </span>1` : String(dt.getDate());
+      return `<div class="mv-day${dt.getMonth() !== m ? " out" : ""}${i >= 5 ? " weekend" : ""}${d === today ? " today" : ""}" style="grid-column:${i + 1};grid-row:1 / ${span + 1}"><span class="mv-num">${label}</span></div>`;
     }).join("");
-    const ts = themesForWeek(wk);
-    const band = ts.length
-      ? ts.map((t) => `<span class="wk-chip" title="${escapeHTML(t.comment || "")}">${escapeHTML(t.name)}${t.category ? ` <em>${escapeHTML(t.category)}</em>` : ""}</span>`).join("")
-      : `<span class="mv-none">No theme</span>`;
-    rows.push(`<div class="mv-week">${days}<div class="mv-band">${band}</div></div>`);
+    const bars = ts.map((t, k) => `
+      <div class="mv-bar ${catClass(t.category)}${k === 0 ? " first" : ""}" style="grid-row:${k + 2}" title="${escapeHTML(t.comment || "")}">
+        <div class="mv-bar-name">${escapeHTML(t.name)}</div>
+        ${t.category || t.comment ? `<div class="mv-bar-meta">${t.category ? `<b>${escapeHTML(t.category)}</b>` : ""}${t.category && t.comment ? " · " : ""}${escapeHTML(t.comment || "")}</div>` : ""}
+      </div>`).join("");
+    const empty = ts.length ? "" : `<div class="mv-empty" style="grid-row:2">No theme yet</div>`;
+    rows.push(`<div class="mv-week${wk === thisWeek ? " current" : ""}" style="grid-template-rows:auto${" auto".repeat(Math.max(ts.length, 1))} minmax(10px, 1fr)">${days}${bars}${empty}</div>`);
   }
   return `
     <div class="mv-head">
-      <button class="small" onclick="wkShiftMonth(-1)" title="Previous month">←</button>
       <h3>${MONTH_NAMES[m]} ${y}</h3>
-      <button class="small" onclick="wkShiftMonth(1)" title="Next month">→</button>
-      <button class="small ghost" onclick="wkThisMonth()">This month</button>
-      <span class="muted">Read-only — it fills in from the list above.</span>
+      <div class="mv-nav">
+        <button class="small" onclick="wkShiftMonth(-1)" title="Previous month">←</button>
+        <button class="small ghost" onclick="wkThisMonth()">Today</button>
+        <button class="small" onclick="wkShiftMonth(1)" title="Next month">→</button>
+      </div>
+      <span class="muted mv-hint">Read-only — built from the list above.</span>
     </div>
     <div class="mv-grid">
-      <div class="mv-dow">${DAY_NAMES.map((d) => `<div>${d}</div>`).join("")}</div>
+      <div class="mv-dow">${["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].map((d, i) => `<div><span class="full">${d}</span><span class="short">${DAY_NAMES[i]}</span></div>`).join("")}</div>
       ${rows.join("")}
     </div>`;
 }
@@ -452,7 +480,7 @@ function renderWeekly() {
         </form>` : `
         <div class="wk-item">
           <div class="wk-item-main">
-            <div class="wk-name">${escapeHTML(t.name)}${t.category ? ` <span class="wk-cat">${escapeHTML(t.category)}</span>` : ""}</div>
+            <div class="wk-name">${escapeHTML(t.name)}${t.category ? ` <span class="wk-cat ${catClass(t.category)}">${escapeHTML(t.category)}</span>` : ""}</div>
             ${t.comment ? `<div class="wk-comment">${escapeHTML(t.comment)}</div>` : ""}
           </div>
           <div class="wk-item-actions">
