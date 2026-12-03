@@ -328,13 +328,23 @@ function igSrc(raw, lang) {
 }
 const igLangOf = (slot, raw) => slot.lang || languagesOf(raw)[0];
 
-// Smallest-loss JPEG under ~850 KB (Instagram wants JPEG; the store takes < 1 MB).
+// Best-quality JPEG under ~600 KB (Instagram wants JPEG; the store takes
+// < 1 MB per request and base64 adds a third).
 function canvasToJpeg(canvas) {
-  for (const q of [0.92, 0.86, 0.8, 0.72, 0.64, 0.56]) {
+  for (const q of [0.9, 0.84, 0.78, 0.7, 0.62, 0.54, 0.46]) {
     const d = canvas.toDataURL("image/jpeg", q);
-    if (d.length * 0.75 < 850 * 1024) return d;
+    if (d.length * 0.75 < 600 * 1024) return d;
   }
   throw new Error("slide image is too large");
+}
+
+// Never spin forever: every step either finishes or reports what timed out.
+function igTimeout(promise, ms, what) {
+  let t;
+  return Promise.race([
+    promise,
+    new Promise((_, rej) => { t = setTimeout(() => rej(new Error(what + " took too long")), ms); }),
+  ]).finally(() => clearTimeout(t));
 }
 
 // Slots this browser should (re)prepare: Instagram, approved, supported,
@@ -360,13 +370,24 @@ async function igPrepare(slotId) {
   const k = igKindFor(post);
   if (k.error) throw new Error(k.error);
   const media = [];
-  for (let i = 0; i < post.slides.length; i++) {
-    igBusy[slotId] = `Preparing images ${i + 1}/${post.slides.length}…`;
+  const n = post.slides.length;
+  for (let i = 0; i < n; i++) {
+    igBusy[slotId] = `Rendering slide ${i + 1}/${n}…`;
     renderCalendar();
-    const jpeg = canvasToJpeg(await captureKarimuSlide(post, i));
-    const r = await fetch("/api/ig-image", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ dataUrl: jpeg }) });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(j.error || "upload failed (" + r.status + ")");
+    const canvas = await igTimeout(captureKarimuSlide(post, i), 60000, `Rendering slide ${i + 1}`);
+    const jpeg = canvasToJpeg(canvas);
+    igBusy[slotId] = `Uploading slide ${i + 1}/${n}…`;
+    renderCalendar();
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 45000);
+    let r, j;
+    try {
+      r = await fetch("/api/ig-image", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ dataUrl: jpeg }), signal: ctrl.signal });
+      j = await r.json().catch(() => ({}));
+    } catch (e) {
+      throw new Error(e.name === "AbortError" ? `Uploading slide ${i + 1} took too long` : `Uploading slide ${i + 1} failed: ${e.message}`);
+    } finally { clearTimeout(timer); }
+    if (!r.ok) throw new Error(`Uploading slide ${i + 1} failed: ` + (j.error || "error " + r.status));
     media.push(j.id);
   }
   const caption = [post.copy, (post.hashtags || []).join(" ")].filter(Boolean).join("\n\n").slice(0, 2200);
