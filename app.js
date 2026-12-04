@@ -1425,3 +1425,14 @@ document.addEventListener("DOMContentLoaded", () => {
   initFilters();
   renderAll();
 });
+
+// "About" side panel (bottom-left button). Esc closes it.
+function toggleAbout(open) {
+  const el = document.getElementById("about-overlay");
+  if (!el) return;
+  el.hidden = !open;
+  if (open) { const b = el.querySelector(".close-btn"); if (b) b.focus(); }
+}
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") { const el = document.getElementById("about-overlay"); if (el && !el.hidden) toggleAbout(false); }
+});
