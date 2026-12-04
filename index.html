@@ -49,23 +49,6 @@
       <div class="stat posted"><div class="n" id="stat-posted">0</div><div class="l">Posted</div></div>
     </div>
 
-    <div class="disclaimer">
-      This queue was pre-generated from the Karimu Social Media project's knowledge base and Nelson Mattos's
-      July 2026 newsletter — grounded in <code>07-impact-facts.md</code> and the voice/guardrail rules in
-      <code>SYSTEM_PROMPT.md</code>. Nothing here has been posted anywhere; every card needs a human approval
-      first. Approvals, revision notes, "posted" status, AI drafts and the calendar are <b>shared with the team</b>
-      once a shared store is connected (the badge next to the title says which mode is on); until then they are
-      saved in this browser only. Uploaded photos always stay in the browser that uploaded them.
-      <br /><br />
-      Photos shown are real stills auto-picked from Karimu's shared Google Drive (matched by ward/project/year) —
-      they are a starting point, not a final choice. Every photo is marked <b>"Photo needs confirmation"</b> and
-      must be reviewed for consent and the dignity/ward-discipline guardrails before a post goes out.
-      <br /><br />
-      Use <b>+ Request posts</b> above to have the Karimu Comms Agent draft a new batch on demand, grounded in the
-      same knowledge base. AI-drafted posts are marked <b>"AI-drafted"</b>, start as Pending, and need the same
-      human review, fact-check, and asset sourcing as everything else — nothing is ever posted automatically.
-    </div>
-
     <div id="pillars"></div>
     </div>
 
@@ -74,6 +57,47 @@
   </main>
 
   <footer class="app-footer">Karimu Content Studio — internal review tool, not connected to any publishing platform.</footer>
+
+  <!-- "About this tool" — opened from the button in the bottom-left corner -->
+  <button class="about-btn" type="button" onclick="toggleAbout(true)" aria-haspopup="dialog" title="How the Content Studio works">ⓘ About</button>
+  <div class="about-overlay" id="about-overlay" hidden onclick="if (event.target === this) toggleAbout(false)">
+    <aside class="about-panel" role="dialog" aria-modal="true" aria-labelledby="about-title">
+      <div class="about-head">
+        <h2 id="about-title">About the Content Studio</h2>
+        <button class="close-btn" type="button" onclick="toggleAbout(false)" aria-label="Close">✕</button>
+      </div>
+      <section>
+        <h3>Where the posts come from</h3>
+        <p>Every post is grounded in the Karimu Comms Agent knowledge base: facts only from <code>07-impact-facts.md</code>
+          (updated from the latest COO newsletter and Annual Reports), voice and guardrails from <code>SYSTEM_PROMPT.md</code>.
+          Figures are copied exactly as the sources write them. Anything unconfirmed is marked <b>[VERIFY]</b>.</p>
+      </section>
+      <section>
+        <h3>Approval</h3>
+        <p>Every post starts as <b>Pending</b> and needs a person to review it: <b>✓ Approve</b>, or <b>↩ Revise</b> with a note.
+          Approvals, revision notes, "Posted", AI drafts and the calendars are <b>shared with the team</b> (the badge next to the
+          title says which mode is on). Uploaded photos stay in the browser that uploaded them.</p>
+      </section>
+      <section>
+        <h3>Photos</h3>
+        <p>Photos are real stills from Karimu's shared Google Drive, matched by ward, project and year. They are a starting point:
+          check each one for consent and the dignity and ward guardrails before a post goes out. If no photo fits, the post says
+          <b>ASSET NEEDED</b>.</p>
+      </section>
+      <section>
+        <h3>Request posts</h3>
+        <p><b>+ Request posts</b> asks the Karimu Comms Agent for a new batch, grounded in the same knowledge base. AI drafts are
+          marked <b>"AI-drafted"</b>, start as Pending and need the same review, fact-check and photos as everything else.</p>
+      </section>
+      <section>
+        <h3>Instagram auto-publishing</h3>
+        <p>A post that is <b>Approved</b> and placed in <b>Post Scheduling</b> with the Instagram channel and a time is published
+          to Instagram at that time — the approval is the OK. The images are prepared automatically on that page. Nothing is
+          published while the switch is OFF, and a post moved back to Revise is skipped. The bar on Post Scheduling shows the
+          mode, the account and the latest activity.</p>
+      </section>
+    </aside>
+  </div>
 
   <div id="modal-root"></div>
   <div id="request-modal-root"></div>
