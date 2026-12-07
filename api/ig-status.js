@@ -33,6 +33,7 @@ module.exports = async (req, res) => {
   if (vars.pageId && vars.token) {
     try { const p = await fb.page(); out.facebook.page = { id: p.id, name: p.name, link: p.link || "" }; }
     catch (e) { out.facebook.error = e.message; }
+    try { out.facebook.token = await fb.tokenInfo(); } catch (e) { /* optional */ }
   }
   try { out.log = await ig.readLog(15); } catch (e) { /* optional */ }
   res.status(200).json(out);

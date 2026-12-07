@@ -187,7 +187,11 @@ for YouTube** (on YouTube, Shorts only — no long videos). Both are the
    fits one Drive connector upload: upload the 4 `.mp4` files to the Drive
    folder **"Content Studio – Reels e Shorts"**
    `1_6Rea4pU_Gyg5fjER2BGe2flko6kMQNq`, named like `reel-YYYY-MM-DD-en.mp4`.
-5. Copy the 4 `-preview.mp4` and `-cover.jpg` files to `videos/previews/` and
+5. Copy the 4 `-preview.mp4` and `-cover.jpg` files to `videos/previews/`,
+   and the 4 full `.mp4` files to `videos/full/` (Instagram and Facebook fetch
+   them from the site when the Reel is auto-published; set
+   `file: "videos/full/<name>.mp4"` in each `videos[lang]`, like
+   `posts-videos-2026-12-07.js`), and
    add both posts to `posts-videos-YYYY-MM-DD.js` (copy
    `posts-videos-2026-11-26.js`: `videos["en-US"|"pt-BR"]` with preview, cover,
    Drive id, duration; Reel → `channels: ["Instagram"]`, Short →

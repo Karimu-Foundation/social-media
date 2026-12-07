@@ -14,7 +14,9 @@
 
   const V = "videos/previews/";
   function vid(name, platform, driveId, duration) {
-    return { platform, preview: V + name + "-preview.mp4", cover: V + name + "-cover.jpg", driveId, duration };
+    // file: the full 1080×1920 MP4, committed so Instagram / Facebook can fetch
+    // it from the site when the Reel is auto-published.
+    return { platform, preview: V + name + "-preview.mp4", cover: V + name + "-cover.jpg", file: "videos/full/" + name + ".mp4", driveId, duration };
   }
 
   function post(o) {
