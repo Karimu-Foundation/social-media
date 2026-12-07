@@ -129,7 +129,8 @@ Static site + one serverless function. No build step; Vercel zero-config.
   (uploaded photos are per browser and left out of the fingerprint). Vercel
   Cron (`vercel.json`, every 10 min, production only) publishes approved,
   prepared slots whose time (São Paulo, `-03:00`) has come and is < 24h late,
-  max 3 per run; "Publish now" (`/api/ig-publish`) does it on demand. Feed
+  max 3 per run. There is no "Publish now": only the cron publishes, at the
+  slot's time; `/api/ig-publish` is "Test now" and works in test mode only. Feed
   single/square → IMAGE, carousel → CAROUSEL (2–10), story → STORIES,
   video post → REELS (two steps: the container is created, Meta processes the
   video, a later cron run publishes it once FINISHED — `ig.container`,

@@ -539,7 +539,7 @@ function igSlotHTML(s, post) {
       ${g.status === "error" ? `<div class="cal-warn">${net}: ${escapeHTML(g.error)}</div>` : ""}
       ${g.status === "publishing" ? `<div class="cal-warn">Publishing in progress — check ${net} before retrying</div>` : ""}
       ${g.status === "processing" ? `<div class="ig-state busy"><i class="spin"></i> ${net} is processing the video — it is published on the next check (every 10 min)</div>` : ""}
-      ${mode !== "off" && g.status !== "publishing" ? `<button class="small ghost ig-btn" onclick="igPublishNow('${s.id}')">${mode === "on" ? "Publish now" : "Test now"}</button>` : ""}`;
+      ${mode === "test" && g.status !== "publishing" ? `<button class="small ghost ig-btn" onclick="igPublishNow('${s.id}')">Test now</button>` : ""}`;
   }
   return `<div class="ig-box${net === "Facebook" ? " fb" : ""}"><div class="ig-head">${net}</div>${body}</div>`;
 }
