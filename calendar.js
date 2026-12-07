@@ -544,6 +544,20 @@ function igSlotHTML(s, post) {
   return `<div class="ig-box${net === "Facebook" ? " fb" : ""}"><div class="ig-head">${net}</div>${body}</div>`;
 }
 
+// The token in Vercel, as Meta describes it (type, expiry), and whether the
+// Page token the app publishes with expires. Never shows the token itself.
+function fbTokenHTML(t) {
+  if (!t || !t.env) return "";
+  const when = (x) => x.expiresAt === "never" ? "never expires" : x.expiresAt ? "expires " + new Date(x.expiresAt).toLocaleString() : "";
+  const env = t.env;
+  if (!env.valid) return `<span class="cal-warn">Token (FB_PAGE_TOKEN): not valid${env.error ? " — " + escapeHTML(env.error) : ""}</span>`;
+  const used = t.page || env;
+  const ok = used.valid && used.expiresAt === "never";
+  const parts = [`FB_PAGE_TOKEN: ${escapeHTML(env.type || "?")} token, ${when(env)}`];
+  if (t.page) parts.push(`Page token used: ${when(t.page)}`);
+  return `<span class="${ok ? "muted" : "cal-warn"}">${parts.join(" · ")}${ok ? "" : " — replace it with a Page token that never expires (see the guide)"}</span>`;
+}
+
 // The Facebook line of the auto-publishing panel.
 function fbPanelHTML(st) {
   const f = st.facebook;
@@ -555,7 +569,8 @@ function fbPanelHTML(st) {
     <span class="ig-mode">${modeLabel}</span>
     ${f.page ? `<span>${f.page.link ? `<a href="${escapeHTML(f.page.link)}" target="_blank" rel="noopener">${escapeHTML(f.page.name)}</a>` : escapeHTML(f.page.name)}</span>` : ""}
     ${missing.length ? `<span class="cal-warn">Missing in Vercel: ${missing.join(", ")}</span>` : ""}
-    ${f.error ? `<span class="cal-warn">Facebook: ${escapeHTML(f.error)}</span>` : ""}</div>`;
+    ${f.error ? `<span class="cal-warn">Facebook: ${escapeHTML(f.error)}</span>` : ""}
+    ${fbTokenHTML(f.token)}</div>`;
 }
 
 function igPanelHTML() {
