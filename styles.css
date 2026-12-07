@@ -172,6 +172,7 @@ main { max-width: 1100px; margin: 0 auto; padding: 24px 20px 80px; }
   background: var(--offwhite);
 }
 .badge.channel { color: var(--sky); border-color: var(--sky); }
+.badge.channel.active { background: var(--sky); color: #fff; }
 .badge.status-pending { color: var(--pending); border-color: var(--pending); }
 .badge.status-review { color: var(--review); border-color: var(--review); }
 .badge.status-approved { color: var(--approved); border-color: var(--approved); }
@@ -415,6 +416,9 @@ button.ghost.danger:hover { border-color: var(--flagged); background: #fbe9e1; }
 .lang-tab.active { background: #2B5B7E; border-color: #2B5B7E; color: #fff; }
 .lang-tab.add { border-style: dashed; color: var(--muted); }
 .lang-tab:disabled { opacity: .6; cursor: progress; }
+/* Platform tabs sit above the language tabs: square corners tell them apart. */
+.platform-tab { border-radius: 8px; }
+.platform-tab.active { background: #3A74B0; border-color: #3A74B0; }
 
 /* Reels / Shorts: 9:16 cover on the card, HTML5 preview in the modal. */
 .card-thumb-video { aspect-ratio: 9 / 16; max-height: 420px; background: #1f3346; }

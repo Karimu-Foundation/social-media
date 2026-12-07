@@ -164,7 +164,9 @@ function slotSnapshot(post) {
 function slotTitle(slot) {
   const post = slot.postId && POSTS.find((p) => p.id === slot.postId);
   if (!post) return slot.title || slot.note;
-  return inLanguage(post, slot.lang || languagesOf(post)[0]).title;
+  // The slot's channel picks the platform version (its title can differ).
+  const view = inPlatform(post, slot.channel);
+  return inLanguage(view, slot.lang || languagesOf(view)[0]).title;
 }
 
 // ---------- actions ----------
@@ -320,7 +322,7 @@ function igKindFor(post) {
 // in the slot's language). Uploaded photos are per browser, so they are left
 // out: otherwise two browsers would keep re-preparing each other's images.
 function igSrc(raw, lang) {
-  const p = inLanguage(raw, lang);
+  const p = inLanguage(inPlatform(raw, "Instagram"), lang);
   const t = JSON.stringify([p.copy, p.hashtags, p.slides, p.kformat, p.size]);
   let h = 5381;
   for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0;
@@ -357,7 +359,7 @@ function igNeedsPrepare(s) {
   const raw = POSTS.find((p) => p.id === s.postId);
   if (!raw || getEntry(raw.id).status !== "approved") return false;
   const lang = igLangOf(s, raw);
-  if (igKindFor(inLanguage(raw, lang)).error) return false;
+  if (igKindFor(inLanguage(inPlatform(raw, "Instagram"), lang)).error) return false;
   return !(g.media && g.media.length) || g.src !== igSrc(raw, lang);
 }
 
@@ -366,7 +368,8 @@ async function igPrepare(slotId) {
   const raw = slot && POSTS.find((p) => p.id === slot.postId);
   if (!raw) return;
   const lang = igLangOf(slot, raw);
-  const post = withAssets(inLanguage(raw, lang));
+  // Always the Instagram version of the post (its format, slides and caption).
+  const post = withAssets(inLanguage(inPlatform(raw, "Instagram"), lang));
   const k = igKindFor(post);
   if (k.error) throw new Error(k.error);
   const media = [];
@@ -441,7 +444,7 @@ function igSlotHTML(s, post) {
   if (!calShared || s.channel !== "Instagram") return "";
   const g = s.ig || {};
   const lang = post ? igLangOf(s, post) : "";
-  const k = igKindFor(post && inLanguage(post, lang));
+  const k = igKindFor(post && inLanguage(inPlatform(post, "Instagram"), lang));
   const approved = post && getEntry(post.id).status === "approved";
   const busy = igBusy[s.id];
   const mode = igStatus ? igStatus.mode : "off";

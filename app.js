@@ -267,6 +267,68 @@ function inLanguage(post, lang) {
   });
 }
 
+// ---- platforms ----
+// Every Karimu post is created for Instagram, Facebook, LinkedIn and YouTube,
+// each in its own format (rules in lib/platforms.js). The post's own fields
+// are its base platform (channels[0], normally Instagram); the others live in
+// `post.platforms[<name>]` with their own format, copy, slides (optional:
+// without them the base slides are reused) and language `versions`.
+const PLATFORMS = ["Instagram", "Facebook", "LinkedIn", "YouTube"];
+
+function basePlatform(post) {
+  return (post && post.channels && post.channels[0]) || "Instagram";
+}
+
+function platformsOf(post) {
+  const base = basePlatform(post);
+  const all = [base].concat(Object.keys((post && post.platforms) || {}).filter((p) => p !== base));
+  return all.sort((a, b) => (PLATFORMS.indexOf(a) + 99 * (PLATFORMS.indexOf(a) < 0)) - (PLATFORMS.indexOf(b) + 99 * (PLATFORMS.indexOf(b) < 0)));
+}
+
+// The post as it is on one platform. Language versions come from the
+// platform version; slides it doesn't have come from the base post.
+function inPlatform(post, platform) {
+  if (!post || !platform || platform === basePlatform(post) || !(post.platforms && post.platforms[platform])) return post;
+  const v = post.platforms[platform];
+  const out = Object.assign({}, post, v, { platform });
+  delete out.platforms;
+  const versions = {};
+  Object.keys(v.versions || {}).forEach((l) => {
+    const baseV = (post.versions || {})[l] || {};
+    versions[l] = Object.assign({}, v.versions[l]);
+    if (!versions[l].slides && !v.slides) versions[l].slides = baseV.slides;
+  });
+  out.versions = versions;
+  if (!v.slides) out.slides = post.slides;
+  // The Instagram visual direction doesn't describe the other formats.
+  if (!v.visual) {
+    out.visual = (v.format || platform) + (v.slides
+      ? ": new slide with the Instagram photo and figures."
+      : ": reuses the Instagram " + (post.videos ? "video" : "slides") + " as they are.");
+  }
+  return out;
+}
+
+function platformOf(post) {
+  return (post && post.platform) || basePlatform(post);
+}
+
+// What a video is called on the platform it is shown for.
+function videoLabel(post, vid) {
+  const p = platformOf(post);
+  if (p === "Facebook") return "Facebook Reel";
+  if (p === "LinkedIn") return "LinkedIn video";
+  if (p === "YouTube") return "YouTube Short";
+  if (p === "Instagram") return "Instagram Reel";
+  return vid && vid.platform === "short" ? "YouTube Short" : "Instagram Reel";
+}
+
+// The platform a card shows: the channel filter's, when the post has it.
+function displayPlatform(post) {
+  if (filters.channel !== "all" && platformsOf(post).includes(filters.channel)) return filters.channel;
+  return basePlatform(post);
+}
+
 // Reels / Shorts: a post can carry `videos: { "en-US": {...}, "pt-BR": {...} }`
 // with a small preview MP4 committed to the repo (videos/previews/), a cover
 // JPG, and the Drive id of the full-quality file. The preview follows the
@@ -331,10 +393,11 @@ function statusBadge(status) {
 }
 
 function cardHTML(post) {
+  post = inPlatform(post, displayPlatform(post));
   const langs = languagesOf(post);
   post = withAssets(inLanguage(post, displayLanguage(post)));
   const entry = getEntry(post.id);
-  const channelBadges = post.channels.map((c) => `<span class="badge channel">${c}</span>`).join("");
+  const channelBadges = post.channels.map((c) => `<span class="badge channel${c === platformOf(post) && post.channels.length > 1 ? " active" : ""}">${c}</span>`).join("");
   const flaggedBadge = post.flagged ? `<span class="badge flag">Needs sign-off</span>` : "";
   const generatedBadge = post.generated ? `<span class="badge ai-drafted">AI-drafted</span>` : "";
   const langBadge = post.style === "karimu"
@@ -353,7 +416,7 @@ function cardHTML(post) {
     <div class="card-thumb card-thumb-video">
       <img src="${vid.cover}" alt="${escapeHTML(post.title)}" loading="lazy" />
       <span class="play-badge">▶</span>
-      <span class="badge slide-count">${vid.platform === "short" ? "YouTube Short" : "Instagram Reel"}${vid.duration ? ` · ${Math.round(vid.duration)}s` : ""}</span>
+      <span class="badge slide-count">${videoLabel(post, vid)}${vid.duration ? ` · ${Math.round(vid.duration)}s` : ""}</span>
     </div>` : artHTML ? `
     <div class="card-thumb card-thumb-art" style="aspect-ratio:${artSize.w}/${artSize.h}">
       <div class="thumb-scaler">${artHTML}</div>${slideCount}
@@ -377,7 +440,7 @@ function cardHTML(post) {
       ${postedBadge}
     </div>
     <h3>${escapeHTML(post.title)}</h3>
-    <div class="meta">${post.format} · ${post.funnelStage} · ${escapeHTML(post.program)}</div>
+    <div class="meta">${platformsOf(post).length > 1 ? platformOf(post) + " · " : ""}${post.format} · ${post.funnelStage} · ${escapeHTML(post.program)}</div>
     <div class="snippet">${escapeHTML(post.copy.slice(0, 220))}</div>
     <div class="actions">
       <button class="small" onclick="openModal('${post.id}')">View →</button>
@@ -459,6 +522,23 @@ function escapeHTML(str) {
 
 // The language tab each open post shows, remembered while the page is open.
 const MODAL_LANG = {};
+// The platform tab each open post shows.
+const MODAL_PLATFORM = {};
+
+function modalPlatform(raw) {
+  const p = MODAL_PLATFORM[raw.id];
+  return p && platformsOf(raw).includes(p) ? p : displayPlatform(raw);
+}
+
+// The post on the platform the modal shows (any language).
+function viewOf(raw) {
+  return raw ? inPlatform(raw, modalPlatform(raw)) : null;
+}
+
+function setModalPlatform(id, platform) {
+  MODAL_PLATFORM[id] = platform;
+  openModal(id);
+}
 
 function modalLanguage(post) {
   const l = MODAL_LANG[post.id];
@@ -468,7 +548,8 @@ function modalLanguage(post) {
 function openModal(id, focusRevision, lang) {
   const rawPost = POSTS.find((p) => p.id === id);
   if (lang) MODAL_LANG[id] = lang;
-  const basePost = rawPost ? inLanguage(rawPost, modalLanguage(rawPost)) : null;
+  const view = viewOf(rawPost);
+  const basePost = view ? inLanguage(view, modalLanguage(view)) : null;
   if (!basePost) return;
   const post = withAssets(basePost);
   const entry = getEntry(id);
@@ -515,7 +596,7 @@ function openModal(id, focusRevision, lang) {
       <div class="actions" style="margin-top:10px;">
         ${vid.driveId ? `<a class="button small" href="${driveLink(vid.driveId, true)}" target="_blank" rel="noopener">⬇ Download full video (Drive)</a>
         <a class="button small ghost" href="${driveLink(vid.driveId, false)}" target="_blank" rel="noopener">Open in Drive</a>` : `<span class="artwork-note">Full file not uploaded yet.</span>`}
-        <span class="artwork-note">${vid.platform === "short" ? "YouTube Short" : "Instagram Reel"} · 1080×1920${vid.duration ? ` · ${Math.round(vid.duration)}s` : ""}</span>
+        <span class="artwork-note">${videoLabel(post, vid)} · 1080×1920${vid.duration ? ` · ${Math.round(vid.duration)}s` : ""}</span>
       </div>
       ${vid.note ? `<div class="artwork-note" style="margin-top:6px;">${escapeHTML(vid.note)}</div>` : ""}
     </section>` : "";
@@ -584,7 +665,8 @@ function openModal(id, focusRevision, lang) {
             ${post.flagged ? `<span class="badge flag">Needs sign-off</span>` : ""}
           </div>
           <h2>${escapeHTML(post.title)}</h2>
-          ${languageTabs(rawPost)}
+          ${platformTabs(rawPost)}
+          ${languageTabs(view)}
           <div class="meta">${post.pillar} · ${post.format} · Funnel: ${post.funnelStage} · Persona: ${escapeHTML(post.persona)}</div>
         </div>
         <button class="close-btn" onclick="closeModal()">✕</button>
@@ -609,6 +691,7 @@ function openModal(id, focusRevision, lang) {
       <section>
         <h4>Delivery details</h4>
         ${post.formatReason ? `<div class="field"><b>Why this format:</b> ${escapeHTML(post.formatReason)}</div>` : ""}
+        ${platformsOf(rawPost).length > 1 ? `<div class="field"><b>Platform:</b> ${escapeHTML(platformOf(post))} · ${escapeHTML(post.format)}${post.size ? ` · ${KarimuKit && KarimuKit.SIZES && KarimuKit.SIZES[post.size] ? KarimuKit.SIZES[post.size].w + "×" + KarimuKit.SIZES[post.size].h : escapeHTML(post.size)}` : ""}</div>` : ""}
         <div class="field"><b>CTA:</b> ${escapeHTML(post.cta)}</div>
         <div class="field"><b>Link:</b> ${escapeHTML(post.link)}</div>
         <div class="field"><b>Hashtags:</b> ${post.hashtags.length ? escapeHTML(post.hashtags.join(" ")) : "n/a"}</div>
@@ -742,10 +825,63 @@ function karimuArtworkSection(post) {
       <h4>Artwork <span style="text-transform:none; letter-spacing:0; font-weight:400;">(Karimu style · ${escapeHTML(fmt)} · ${slides.length} ${sz.key === "story" ? "frame" : "slide"}${slides.length === 1 ? "" : "s"} · ${sz.w}×${sz.h} — dashed boxes are photos still to be sourced)</span></h4>
       <div class="kk-strip">${strip}</div>
       <div class="actions" style="margin-top:10px;">
-        <button class="small primary" onclick="downloadAllSlides('${post.id}')">⬇ Download all slides (.zip${languagesOf(POSTS.find((p) => p.id === post.id) || post).length > 1 ? ", PT + EN" : ""})</button>
+        ${platformOf(post) === "LinkedIn" && slides.length > 1 ? `<button class="small primary" onclick="downloadPdf('${post.id}')">⬇ Download PDF (LinkedIn document)</button>` : ""}
+        <button class="small primary" onclick="downloadAllSlides('${post.id}')">⬇ Download all slides (.zip${languagesOf(viewOf(POSTS.find((p) => p.id === post.id)) || post).length > 1 ? ", PT + EN" : ""})</button>
         <span class="artwork-note" id="artwork-note"></span>
       </div>
     </section>`;
+}
+
+// Platform tabs (Instagram · Facebook · LinkedIn · YouTube), plus a button
+// that creates a missing platform version through /api/adapt-post.
+function platformTabs(raw) {
+  if (!raw || raw.style !== "karimu") return "";
+  const current = modalPlatform(raw);
+  const have = platformsOf(raw);
+  const tabs = have.map((p) =>
+    `<button class="lang-tab platform-tab${p === current ? " active" : ""}" onclick="setModalPlatform('${raw.id}', '${p}')">${p}</button>`).join("");
+  const missing = basePlatform(raw) === "Instagram" ? PLATFORMS.filter((p) => !have.includes(p)) : [];
+  const add = missing.map((p) =>
+    `<button class="lang-tab add" onclick="createPlatformVersion('${raw.id}', '${p}')">+ Create ${p} version</button>`).join("");
+  return `<div class="lang-tabs platform-tabs">${tabs}${add}<span class="artwork-note" id="platform-note"></span></div>`;
+}
+
+// Ask the server for a post's version on another platform. Uploaded photos
+// never leave the browser; the version reuses the post's photos.
+async function requestPlatformVersion(post, platform) {
+  const resp = await fetch("/api/adapt-post", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ post, platform }),
+  });
+  const data = await resp.json();
+  if (!resp.ok) throw new Error(data.error || "The adapter returned an error.");
+  return data.variant;
+}
+
+function savePlatformVersion(post, platform, variant) {
+  post.platforms = Object.assign({}, post.platforms, { [platform]: variant });
+  if (!post.channels.includes(platform)) post.channels = post.channels.concat(platform);
+  if (post.generated) {
+    saveGenerated(loadGenerated().map((p) => (p.id === post.id ? post : p)));
+  }
+}
+
+async function createPlatformVersion(id, platform) {
+  const post = POSTS.find((p) => p.id === id);
+  const note = document.getElementById("platform-note");
+  if (!post) return;
+  document.querySelectorAll(".platform-tabs .add").forEach((b) => { b.disabled = true; });
+  if (note) { note.textContent = "Writing the " + platform + " version — up to a minute…"; note.classList.remove("error"); }
+  try {
+    savePlatformVersion(post, platform, await requestPlatformVersion(post, platform));
+    MODAL_PLATFORM[id] = platform;
+    renderAll();
+    openModal(id);
+  } catch (e) {
+    if (note) { note.textContent = "Couldn't create it: " + e.message; note.classList.add("error"); }
+    document.querySelectorAll(".platform-tabs .add").forEach((b) => { b.disabled = false; });
+  }
 }
 
 // Language tabs for a Karimu carousel, plus a button that creates the
@@ -756,7 +892,7 @@ function languageTabs(raw) {
   const langs = languagesOf(raw);
   const tabs = langs.map((l) =>
     `<button class="lang-tab${l === current ? " active" : ""}" onclick="openModal('${raw.id}', false, '${l}')">${LANGS[l].name}</button>`).join("");
-  const missing = Object.keys(LANGS).filter((l) => !langs.includes(l));
+  const missing = raw.platform ? [] : Object.keys(LANGS).filter((l) => !langs.includes(l));
   const add = missing.map((l) =>
     `<button class="lang-tab add" id="translate-btn" onclick="createTranslation('${raw.id}', '${l}')">+ Create ${LANGS[l].name} version</button>`).join("");
   return `<div class="lang-tabs">${tabs}${add}<span class="artwork-note" id="translate-note"></span></div>`;
@@ -834,8 +970,8 @@ async function captureKarimuSlide(post, index) {
 
 // The post as the modal currently shows it: chosen language + uploads.
 function postForModal(id) {
-  const raw = POSTS.find((p) => p.id === id);
-  return raw ? withAssets(inLanguage(raw, modalLanguage(raw))) : null;
+  const view = viewOf(POSTS.find((p) => p.id === id));
+  return view ? withAssets(inLanguage(view, modalLanguage(view))) : null;
 }
 
 async function downloadSlide(id, index) {
@@ -846,7 +982,7 @@ async function downloadSlide(id, index) {
   try {
     const canvas = await captureKarimuSlide(post, index);
     const link = document.createElement("a");
-    link.download = slugify(post.title) + "-" + LANGS[langOf(post)].short.toLowerCase() + "-" + String(index + 1).padStart(2, "0") + ".png";
+    link.download = slugify(post.title) + "-" + slugify(platformOf(post)) + "-" + LANGS[langOf(post)].short.toLowerCase() + "-" + String(index + 1).padStart(2, "0") + ".png";
     link.href = canvas.toDataURL("image/png");
     link.click();
     if (note) note.textContent = "Saved.";
@@ -869,14 +1005,14 @@ function loadJSZip() {
 // Every slide as PNG plus the caption, ready for Instagram. A post with both
 // languages gets one folder per language (pt/, en/) in the same zip.
 async function downloadAllSlides(id) {
-  const raw = POSTS.find((p) => p.id === id);
+  const raw = viewOf(POSTS.find((p) => p.id === id));
   const note = document.getElementById("artwork-note");
   if (!raw) return;
   try {
     const JSZip = await loadJSZip();
     const zip = new JSZip();
     const langs = languagesOf(raw);
-    const slug = slugify(withAssets(inLanguage(raw, langOf(raw))).title);
+    const slug = slugify(withAssets(inLanguage(raw, langOf(raw))).title) + "-" + slugify(platformOf(raw));
     let count = 0;
     for (const lang of langs) {
       const post = withAssets(inLanguage(raw, lang));
@@ -897,6 +1033,40 @@ async function downloadAllSlides(id) {
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 5000);
     if (note) note.textContent = "Saved " + count + " slides + caption" + (langs.length > 1 ? "s in " + langs.map((l) => LANGS[l].short).join(" and ") : "") + ".";
+  } catch (e) {
+    if (note) note.textContent = "Couldn't export: " + e.message;
+  }
+}
+
+function loadJsPDF() {
+  if (window.jspdf) return Promise.resolve(window.jspdf.jsPDF);
+  return new Promise((resolve, reject) => {
+    const s = document.createElement("script");
+    s.src = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
+    s.onload = () => resolve(window.jspdf.jsPDF);
+    s.onerror = () => reject(new Error("Could not load the PDF library."));
+    document.head.appendChild(s);
+  });
+}
+
+// LinkedIn document carousel: the slides as one PDF, one page per slide, in
+// the language the modal shows.
+async function downloadPdf(id) {
+  const post = postForModal(id);
+  const note = document.getElementById("artwork-note");
+  if (!post) return;
+  try {
+    const JsPDF = await loadJsPDF();
+    const sz = KarimuKit.postSize(post);
+    const pdf = new JsPDF({ orientation: sz.w > sz.h ? "landscape" : "portrait", unit: "px", format: [sz.w, sz.h], hotfixes: ["px_scaling"] });
+    for (let i = 0; i < post.slides.length; i++) {
+      if (note) note.textContent = "Rendering page " + (i + 1) + " of " + post.slides.length + "…";
+      const canvas = await captureKarimuSlide(post, i);
+      if (i) pdf.addPage([sz.w, sz.h], sz.w > sz.h ? "landscape" : "portrait");
+      pdf.addImage(canvas.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, sz.w, sz.h);
+    }
+    pdf.save(slugify(post.title) + "-linkedin-" + LANGS[langOf(post)].short.toLowerCase() + ".pdf");
+    if (note) note.textContent = "Saved the PDF — upload it to LinkedIn as a document.";
   } catch (e) {
     if (note) note.textContent = "Couldn't export: " + e.message;
   }
@@ -1017,7 +1187,7 @@ function reqProgressHide() {
   const box = document.getElementById("req-progress");
   if (box) box.hidden = true;
 }
-function reqProgressDone(posts, failures) {
+function reqProgressDone(posts, failures, adaptFailures) {
   clearInterval(reqTimer);
   reqSteps.forEach((st) => { if (st.state !== "warn") st.state = "done"; });
   const box = document.getElementById("req-progress");
@@ -1028,6 +1198,7 @@ function reqProgressDone(posts, failures) {
     <h3>${posts.length} draft${posts.length > 1 ? "s" : ""} added as Pending</h3>
     <ul class="req-done-list">${posts.map((p) => `<li>${escapeHTML(p.title || p.id)}<span class="muted"> · ${escapeHTML(p.pillar || "")}</span></li>`).join("")}</ul>
     ${failures.length ? `<div class="req-error">The Português version could not be written for: ${escapeHTML(failures.join(", "))}. Open the post and use “+ Create Português version” to try again.</div>` : ""}
+    ${adaptFailures && adaptFailures.length ? `<div class="req-error">These platform versions could not be written: ${escapeHTML(adaptFailures.join(", "))}. Open the post and use “+ Create … version” to try again.</div>` : ""}
     <div class="actions" style="justify-content:center;margin-top:14px;">
       <button class="primary" onclick='reqShowNew(${JSON.stringify(ids)})'>View the drafts</button>
       <button class="ghost" onclick="closeRequestModal(); openRequestModal();">Request more</button>
@@ -1074,9 +1245,10 @@ function openRequestModal() {
           <label>Channel(s)</label>
           <div class="checkbox-group" id="req-channels">
             ${channelOptions.map((c) => `
-              <label class="checkbox-pill"><input type="checkbox" value="${c}" ${c === "Instagram" || c === "Facebook" ? "checked" : ""}/> ${c}</label>
+              <label class="checkbox-pill"><input type="checkbox" value="${c}" ${PLATFORMS.includes(c) ? "checked" : ""}/> ${c}</label>
             `).join("")}
           </div>
+          <div class="muted" style="font-size:12px;margin-top:4px;">Karimu style: every post is drafted for Instagram first, then gets its own Facebook, LinkedIn and YouTube version, each in its format.</div>
         </div>
 
         <div class="field-row">
@@ -1294,6 +1466,11 @@ async function submitRequest() {
   steps.push("Drafting " + n + " post" + (n > 1 ? "s" : "") + (style === "karimu" ? (language === "pt-BR" ? " in Português" : " in English") : "") + " from the knowledge base" + (revisionNotes.length ? " (applying " + revisionNotes.length + " revision note" + (revisionNotes.length > 1 ? "s" : "") + ")" : ""));
   const transStep = steps.length;
   if (translating) steps.push("Writing the Português version");
+  // Karimu posts: Instagram is the base; the other ticked platforms get
+  // their own version (format, copy, slides) through /api/adapt-post.
+  const adaptTo = style === "karimu" ? PLATFORMS.filter((p) => p !== "Instagram" && channels.includes(p)) : [];
+  const adaptStep = steps.length;
+  if (adaptTo.length) steps.push("Writing the " + adaptTo.join(", ") + " versions");
   const saveStep = steps.length;
   steps.push("Adding the drafts to the queue as Pending");
   reqProgressStart(steps);
@@ -1317,7 +1494,7 @@ async function submitRequest() {
     const resp = await fetch("/api/generate-posts", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ quantity: qty, channels, pillar, format, funnelStage, dateRange, topic, assetsAvailable: assetsNote, notes, style, language, slideCount, kformat, revisionNotes }),
+      body: JSON.stringify({ quantity: qty, channels: style === "karimu" ? ["Instagram"] : channels, pillar, format, funnelStage, dateRange, topic, assetsAvailable: assetsNote, notes, style, language, slideCount, kformat, revisionNotes }),
     });
     const data = await resp.json();
     if (!resp.ok) {
@@ -1348,6 +1525,23 @@ async function submitRequest() {
     }
 
     if (translateFailures.length && reqSteps[transStep]) reqSteps[transStep].state = "warn";
+
+    // One call per platform, the three in parallel, post by post. A failed
+    // platform keeps the post; the modal offers "+ Create <platform> version".
+    const adaptFailures = [];
+    if (adaptTo.length) {
+      for (let i = 0; i < newPosts.length; i++) {
+        const p = newPosts[i];
+        p.channels = ["Instagram"];
+        reqProgressStep(adaptStep, "Writing the " + adaptTo.join(", ") + " versions" + (newPosts.length > 1 ? " — post " + (i + 1) + " of " + newPosts.length : ""));
+        const results = await Promise.allSettled(adaptTo.map((pl) => requestPlatformVersion(p, pl)));
+        results.forEach((r, j) => {
+          if (r.status === "fulfilled") savePlatformVersion(p, adaptTo[j], r.value);
+          else adaptFailures.push(p.title + " (" + adaptTo[j] + ")");
+        });
+      }
+      if (adaptFailures.length && reqSteps[adaptStep]) reqSteps[adaptStep].state = "warn";
+    }
     reqProgressStep(saveStep);
 
     // Hand the uploads to the new drafts, one per photo slot, in order.
@@ -1371,7 +1565,7 @@ async function submitRequest() {
     newPosts.forEach((p) => { if (p.pillar && !PILLAR_ORDER.includes(p.pillar)) PILLAR_ORDER.push(p.pillar); });
 
     renderAll();
-    reqProgressDone(newPosts, translateFailures);
+    reqProgressDone(newPosts, translateFailures, adaptFailures);
   } catch (e) {
     reqProgressHide();
     statusBox.style.display = "none";

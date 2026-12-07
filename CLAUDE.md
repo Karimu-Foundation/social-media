@@ -59,6 +59,19 @@ Static site + one serverless function. No build step; Vercel zero-config.
   uploads what only that browser had. The header badge says "Shared with the
   team" or "Saved in this browser only". Removed seed posts and uploaded
   photos stay per browser.
+- **Every post on four platforms** (`lib/platforms.js`, `api/adapt-post.js`;
+  table in `knowledge/06-channel-playbooks.md` → "Cross-platform set"). A
+  Karimu post's own fields are its Instagram version (`channels[0]`); Facebook,
+  LinkedIn and YouTube live in `post.platforms[<name>]` with their own
+  `kformat`/`size`/`format`/`link`, copy, `versions` and — only when the
+  format needs a new slide (LinkedIn 1200×628, YouTube Community 1080×1080) —
+  `slides`; otherwise the Instagram slides/video are reused. In the app,
+  `inPlatform(post, platform)` gives that view (then `inLanguage`); the modal
+  has platform tabs, cards follow the channel filter, LinkedIn carousels
+  download as a PDF. The Request posts generator drafts Instagram, then calls
+  `/api/adapt-post` once per platform (in parallel). One approval covers all
+  four; Post Scheduling uses the slot channel's version and Instagram
+  publishing always uses `inPlatform(post, "Instagram")`.
 - `posts-data.js` — the seed post queue.
 - `posts-karimu.js` — Karimu-style artwork for the seed queue: per post id,
   its format, English slides and a Portuguese version. Loaded right after
@@ -174,7 +187,8 @@ A scheduled session runs every Monday ~7:00 (São Paulo) and follows
 `routines/weekly-posts.md`: reads the newest report, updates
 `07-impact-facts.md` if it is newer, writes 5 posts (rotating pillars via
 `routines/rotation.json`, never Fundraising) plus 1 Instagram Reel and 1
-YouTube Short from Drive videos ≤10 MB, picks Drive photos, merges to
+YouTube Short from Drive videos ≤10 MB, each on Instagram, Facebook, LinkedIn
+and YouTube in its own format, picks Drive photos, merges to
 production as Pending and emails Edu for approval. Change the procedure in that
 file, not in the scheduled task.
 

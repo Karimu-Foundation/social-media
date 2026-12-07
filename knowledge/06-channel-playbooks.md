@@ -4,6 +4,30 @@ Never publish identical text across channels. Adapt hook, length, CTA and format
 
 ---
 
+## Cross-platform set — every post, four platforms
+
+**Every post is created for Instagram, Facebook, LinkedIn and YouTube, each in
+its own format** (requested by the comms team, Dec 2026). Instagram is the base;
+the other three are versions of the same story with the same facts, never the
+same caption pasted. The format each platform takes (also in `lib/platforms.js`,
+which `/api/adapt-post` uses — change both together):
+
+| Instagram post | Facebook | LinkedIn | YouTube |
+|---|---|---|---|
+| Carousel 4:5 | Carousel / multi-image post, same slides | Document carousel: the same slides as a PDF | Community post: 1 new square image (1080×1080) |
+| Single 4:5 or square | Same image | Single image 1200×628 (new slide: `photo-headline` or `stat-card`) | Community post: 1 new square image |
+| Story 9:16 | Story, same frames | Single image 1200×628 | Community post: 1 new square image |
+| Reel 9:16 | Reel, same video | Native video, same file | Short, same file |
+
+- New slides reuse the Instagram photo and figures; only their words change.
+- Copy per platform follows the sections below: Facebook ≤140 words with the
+  website link; LinkedIn ≤150 words, number first, a discussion question;
+  YouTube: Short title ≤60 characters + description with a subscribe ask, or a
+  Community post ≤70 words ending with a subscribe ask.
+- Every platform version has both languages (English first, Portuguese).
+- One approval covers the post on all four platforms. Only Instagram is
+  auto-published; the others are posted by hand.
+
 ## Instagram
 
 > **The feed is video-first.** In the last 12 posts sampled (Aug–Sep 2026), **9 were
