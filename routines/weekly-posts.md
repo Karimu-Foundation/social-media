@@ -224,8 +224,9 @@ for YouTube** (on YouTube, Shorts only — no long videos). Both are the
    production deployment on `main` to succeed. The posts then appear in
    https://karimu-posts-app.vercel.app as **Pending**. Nothing is published to
    any social network: the routine never approves a post, never schedules one
-   for Instagram and never changes `INSTAGRAM_PUBLISHING` (an Approved post
-   scheduled on Instagram is published automatically).
+   for Instagram or Facebook and never changes `INSTAGRAM_PUBLISHING` or
+   `FACEBOOK_PUBLISHING` (an Approved post scheduled on Instagram or Facebook
+   is published automatically).
 5. If the build fails or the merge is blocked, do not force anything: send the
    email anyway, saying the posts are in the PR and why they are not live.
 

@@ -1,10 +1,10 @@
-// /api/ig-publish — "Publish now" for a scheduled Instagram post.
+// /api/ig-publish — "Publish now" for a scheduled Instagram or Facebook post.
 //
 //   POST { slotId } → publishes now (or only tests, in test mode)
 //
 // Same rules as the cron (lib/ig-publish.js): the post must be Approved,
-// the slot's channel Instagram, the images prepared, and
-// INSTAGRAM_PUBLISHING on — the time doesn't have to have come.
+// the slot's channel Instagram or Facebook, the images prepared, and
+// that network's switch (INSTAGRAM_ / FACEBOOK_PUBLISHING) on — the time doesn't have to have come.
 
 const { configured, notConfigured, readBody } = require("../lib/store");
 const { publishSlot } = require("../lib/ig-publish");

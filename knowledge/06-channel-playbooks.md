@@ -25,8 +25,8 @@ which `/api/adapt-post` uses — change both together):
   YouTube: Short title ≤60 characters + description with a subscribe ask, or a
   Community post ≤70 words ending with a subscribe ask.
 - Every platform version has both languages (English first, Portuguese).
-- One approval covers the post on all four platforms. Only Instagram is
-  auto-published; the others are posted by hand.
+- One approval covers the post on all four platforms. Instagram and Facebook
+  are auto-published when scheduled; LinkedIn and YouTube are posted by hand.
 
 ## Instagram
 

@@ -838,8 +838,9 @@ function platformTabs(raw) {
   if (!raw || raw.style !== "karimu") return "";
   const current = modalPlatform(raw);
   const have = platformsOf(raw);
+  const removable = (p) => raw.generated && p !== basePlatform(raw);
   const tabs = have.map((p) =>
-    `<button class="lang-tab platform-tab${p === current ? " active" : ""}" onclick="setModalPlatform('${raw.id}', '${p}')">${p}</button>`).join("");
+    `<button class="lang-tab platform-tab${p === current ? " active" : ""}" onclick="setModalPlatform('${raw.id}', '${p}')">${p}${removable(p) ? `<span class="tab-x" title="Remove the ${p} version" onclick="event.stopPropagation(); removePlatformVersion('${raw.id}', '${p}')">×</span>` : ""}</button>`).join("");
   const missing = basePlatform(raw) === "Instagram" ? PLATFORMS.filter((p) => !have.includes(p)) : [];
   const add = missing.map((p) =>
     `<button class="lang-tab add" onclick="createPlatformVersion('${raw.id}', '${p}')">+ Create ${p} version</button>`).join("");
@@ -865,6 +866,21 @@ function savePlatformVersion(post, platform, variant) {
   if (post.generated) {
     saveGenerated(loadGenerated().map((p) => (p.id === post.id ? post : p)));
   }
+}
+
+// The requester doesn't want this network for this post.
+function removePlatformVersion(id, platform) {
+  const post = POSTS.find((p) => p.id === id);
+  if (!post || !post.platforms || !post.platforms[platform]) return;
+  if (!confirm(`Remove the ${platform} version of this post?`)) return;
+  const next = Object.assign({}, post.platforms);
+  delete next[platform];
+  post.platforms = next;
+  post.channels = post.channels.filter((c) => c !== platform);
+  if (post.generated) saveGenerated(loadGenerated().map((p) => (p.id === post.id ? post : p)));
+  if (MODAL_PLATFORM[id] === platform) delete MODAL_PLATFORM[id];
+  renderAll();
+  openModal(id);
 }
 
 async function createPlatformVersion(id, platform) {
@@ -1243,12 +1259,13 @@ function openRequestModal() {
 
         <div class="field-row">
           <label>Channel(s)</label>
-          <div class="checkbox-group" id="req-channels">
+          <label class="checkbox-pill req-all-networks"><input type="checkbox" id="req-all" checked onchange="onRequestAllNetworks()"/> Create on every network — ${PLATFORMS.join(", ")}</label>
+          <div class="checkbox-group" id="req-channels" style="display:none;margin-top:6px;">
             ${channelOptions.map((c) => `
               <label class="checkbox-pill"><input type="checkbox" value="${c}" ${PLATFORMS.includes(c) ? "checked" : ""}/> ${c}</label>
             `).join("")}
           </div>
-          <div class="muted" style="font-size:12px;margin-top:4px;">Karimu style: every post is drafted for Instagram first, then gets its own Facebook, LinkedIn and YouTube version, each in its format.</div>
+          <div class="muted" id="req-all-hint" style="font-size:12px;margin-top:4px;">Default: every post is drafted for Instagram, then gets its own Facebook, LinkedIn and YouTube version, each in its format. Untick to choose the networks.</div>
         </div>
 
         <div class="field-row">
@@ -1391,6 +1408,15 @@ function openRequestModal() {
 
 // The pinned-post style is always a carousel, so the kraft format picker only
 // makes sense for the kraft style, and language / slide count only for Karimu.
+// "Create on every network" is the default; unticking it shows the choice.
+function onRequestAllNetworks() {
+  const all = document.getElementById("req-all").checked;
+  document.getElementById("req-channels").style.display = all ? "none" : "";
+  document.getElementById("req-all-hint").textContent = all
+    ? "Default: every post is drafted for Instagram, then gets its own Facebook, LinkedIn and YouTube version, each in its format. Untick to choose the networks."
+    : "Choose the networks for these posts. Karimu style drafts Instagram first; each other network gets its own version.";
+}
+
 function onRequestStyleChange() {
   const style = document.getElementById("req-style").value;
   document.getElementById("req-format-row").style.display = style === "kraft" ? "" : "none";
@@ -1428,7 +1454,10 @@ async function submitRequest() {
   statusBox.style.display = "none";
 
   const qty = document.getElementById("req-qty").value;
-  const channels = Array.from(document.querySelectorAll('#req-channels input[type="checkbox"]:checked')).map((el) => el.value);
+  // Every network unless the requester unticked "Create on every network".
+  const allNetworks = !document.getElementById("req-all") || document.getElementById("req-all").checked;
+  const channels = allNetworks ? PLATFORMS.slice()
+    : Array.from(document.querySelectorAll('#req-channels input[type="checkbox"]:checked')).map((el) => el.value);
   const pillar = document.getElementById("req-pillar").value;
   const style = document.getElementById("req-style").value;
   const format = style === "kraft" ? document.getElementById("req-format").value : "";
@@ -1442,6 +1471,11 @@ async function submitRequest() {
   const notes = document.getElementById("req-notes").value.trim();
   const photoFiles = Array.from(document.getElementById("req-photos").files || []);
 
+  if (!channels.length) {
+    errBox.textContent = "Choose at least one network, or tick “Create on every network”.";
+    errBox.style.display = "block";
+    return;
+  }
   if (!qty || Number(qty) < 1) {
     errBox.textContent = "Enter a valid number of posts.";
     errBox.style.display = "block";

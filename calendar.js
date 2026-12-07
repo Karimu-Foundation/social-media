@@ -287,12 +287,21 @@ function calDrop(ev, date) {
   if (d.kind === "slot") calUpdateSlot(d.id, "date", date);
 }
 
-// ---------- Instagram (auto-publishing approved posts) ----------
+// ---------- Instagram + Facebook (auto-publishing approved posts) ----------
 // A post that is Approved in the Content Studio and scheduled here with the
-// Instagram channel and a time is published at that time by the cron
-// (/api/ig-cron) — the approval is the OK. Instagram needs the slides as
+// Instagram or Facebook channel and a time is published at that time by the
+// cron (/api/ig-cron) — the approval is the OK. Both need the slides as
 // public JPEGs, and slides are drawn in the browser, so this page prepares
-// them automatically (and again whenever the post content changes).
+// them automatically from that network's version of the post (and again
+// whenever the post content changes). The data lives in `slot.ig` for both.
+const AUTO_CHANNELS = ["Instagram", "Facebook"];
+const isAuto = (channel) => AUTO_CHANNELS.includes(channel);
+// The publishing switch of a network, from /api/ig-status.
+function autoMode(channel) {
+  if (!igStatus) return "off";
+  if (channel === "Facebook") return (igStatus.facebook && igStatus.facebook.mode) || "off";
+  return igStatus.mode || "off";
+}
 let igStatus = null;          // /api/ig-status
 let igBusy = {};              // slotId → message while preparing/publishing
 let igQueue = false;          // auto-prepare running
@@ -306,7 +315,7 @@ async function igFetchStatus() {
   } catch (e) { igStatus = null; }
 }
 
-// Which Instagram media a post becomes, or why it can't be auto-published.
+// Which media a post becomes, or why it can't be auto-published.
 function igKindFor(post) {
   if (!post) return { error: "post not in this browser" };
   if (post.videos) return { error: "videos (Reels/Shorts) are not auto-published yet" };
@@ -314,15 +323,15 @@ function igKindFor(post) {
   const n = post.slides.length;
   if (post.kformat === "reel-cover") return { error: "a Reel cover needs the video; not auto-published yet" };
   if (post.kformat === "story") return { kind: "STORIES", n };
-  if (n > 10) return { error: "Instagram carousels take at most 10 slides" };
+  if (n > 10) return { error: "carousels take at most 10 slides" };
   return { kind: n > 1 ? "CAROUSEL" : "IMAGE", n };
 }
 
 // Fingerprint of what the images/caption are made from (post text + slides
 // in the slot's language). Uploaded photos are per browser, so they are left
 // out: otherwise two browsers would keep re-preparing each other's images.
-function igSrc(raw, lang) {
-  const p = inLanguage(inPlatform(raw, "Instagram"), lang);
+function igSrc(raw, lang, channel) {
+  const p = inLanguage(inPlatform(raw, channel || "Instagram"), lang);
   const t = JSON.stringify([p.copy, p.hashtags, p.slides, p.kformat, p.size]);
   let h = 5381;
   for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0;
@@ -349,18 +358,19 @@ function igTimeout(promise, ms, what) {
   ]).finally(() => clearTimeout(t));
 }
 
-// Slots this browser should (re)prepare: Instagram, approved, supported,
-// not published, not more than a day in the past, images missing or stale.
+// Slots this browser should (re)prepare: Instagram or Facebook, approved,
+// supported, not published, not more than a day in the past, images missing
+// or stale.
 function igNeedsPrepare(s) {
-  if (!s.postId || s.channel !== "Instagram" || igFailed[s.id] || igBusy[s.id]) return false;
+  if (!s.postId || !isAuto(s.channel) || igFailed[s.id] || igBusy[s.id]) return false;
   const g = s.ig || {};
   if (g.status === "published" || g.status === "publishing") return false;
   if (s.date < addDays(ymd(new Date()), -1)) return false;
   const raw = POSTS.find((p) => p.id === s.postId);
   if (!raw || getEntry(raw.id).status !== "approved") return false;
   const lang = igLangOf(s, raw);
-  if (igKindFor(inLanguage(inPlatform(raw, "Instagram"), lang)).error) return false;
-  return !(g.media && g.media.length) || g.src !== igSrc(raw, lang);
+  if (igKindFor(inLanguage(inPlatform(raw, s.channel), lang)).error) return false;
+  return !(g.media && g.media.length) || g.src !== igSrc(raw, lang, s.channel);
 }
 
 async function igPrepare(slotId) {
@@ -368,8 +378,8 @@ async function igPrepare(slotId) {
   const raw = slot && POSTS.find((p) => p.id === slot.postId);
   if (!raw) return;
   const lang = igLangOf(slot, raw);
-  // Always the Instagram version of the post (its format, slides and caption).
-  const post = withAssets(inLanguage(inPlatform(raw, "Instagram"), lang));
+  // The slot channel's version of the post (its format, slides and caption).
+  const post = withAssets(inLanguage(inPlatform(raw, slot.channel), lang));
   const k = igKindFor(post);
   if (k.error) throw new Error(k.error);
   const media = [];
@@ -394,7 +404,7 @@ async function igPrepare(slotId) {
     media.push(j.id);
   }
   const caption = [post.copy, (post.hashtags || []).join(" ")].filter(Boolean).join("\n\n").slice(0, 2200);
-  const src = igSrc(raw, lang);
+  const src = igSrc(raw, lang, slot.channel);
   await calMutate((c) => {
     const s = c.slots.find((x) => x.id === slotId);
     if (s) s.ig = Object.assign({}, s.ig || {}, { media, kind: k.kind, caption, src, preparedAt: new Date().toISOString() });
@@ -418,9 +428,11 @@ async function igAutoPrepare() {
 }
 
 async function igPublishNow(slotId) {
-  const on = igStatus && igStatus.mode === "on";
-  if (!confirm(on ? "Publish this post to Karimu's Instagram now?" : "Test this post now? (test mode: Instagram checks the images, nothing is published)")) return;
-  igBusy[slotId] = on ? "Publishing…" : "Testing with Instagram…";
+  const slot = cal.slots.find((x) => x.id === slotId);
+  const net = (slot && slot.channel) || "Instagram";
+  const on = autoMode(net) === "on";
+  if (!confirm(on ? `Publish this post to Karimu's ${net} now?` : `Test this post now? (test mode: ${net} checks the images, nothing is published)`)) return;
+  igBusy[slotId] = on ? "Publishing…" : `Testing with ${net}…`;
   renderCalendar();
   try {
     const r = await fetch("/api/ig-publish", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slotId }) });
@@ -441,14 +453,15 @@ function igWhen(s) {
 }
 
 function igSlotHTML(s, post) {
-  if (!calShared || s.channel !== "Instagram") return "";
+  if (!calShared || !isAuto(s.channel)) return "";
+  const net = s.channel;
   const g = s.ig || {};
   const lang = post ? igLangOf(s, post) : "";
-  const k = igKindFor(post && inLanguage(inPlatform(post, "Instagram"), lang));
+  const k = igKindFor(post && inLanguage(inPlatform(post, net), lang));
   const approved = post && getEntry(post.id).status === "approved";
   const busy = igBusy[s.id];
-  const mode = igStatus ? igStatus.mode : "off";
-  const ready = g.media && g.media.length && post && g.src === igSrc(post, lang);
+  const mode = autoMode(net);
+  const ready = g.media && g.media.length && post && g.src === igSrc(post, lang, net);
   let body;
   if (g.status === "published") {
     body = `<div class="ig-state ok">✓ Published${g.permalink ? ` · <a href="${escapeHTML(g.permalink)}" target="_blank" rel="noopener">view</a>` : ""}</div>`;
@@ -471,12 +484,26 @@ function igSlotHTML(s, post) {
       <div class="ig-ready">${g.media.length} image${g.media.length > 1 ? "s" : ""} (${g.kind === "STORIES" ? "Story" : g.kind === "CAROUSEL" ? "carousel" : "single"}) ·
         <a href="${location.origin}/ig/${g.media[0]}.jpg" target="_blank" rel="noopener">view</a></div>
       ${when}
-      ${g.status === "tested" ? `<div class="ig-state ok">✓ Test passed — Instagram accepted the images</div>` : ""}
-      ${g.status === "error" ? `<div class="cal-warn">Instagram: ${escapeHTML(g.error)}</div>` : ""}
-      ${g.status === "publishing" ? `<div class="cal-warn">Publishing in progress — check Instagram before retrying</div>` : ""}
+      ${g.status === "tested" ? `<div class="ig-state ok">✓ Test passed — ${net} accepted the images</div>` : ""}
+      ${g.status === "error" ? `<div class="cal-warn">${net}: ${escapeHTML(g.error)}</div>` : ""}
+      ${g.status === "publishing" ? `<div class="cal-warn">Publishing in progress — check ${net} before retrying</div>` : ""}
       ${mode !== "off" && g.status !== "publishing" ? `<button class="small ghost ig-btn" onclick="igPublishNow('${s.id}')">${mode === "on" ? "Publish now" : "Test now"}</button>` : ""}`;
   }
-  return `<div class="ig-box"><div class="ig-head">Instagram</div>${body}</div>`;
+  return `<div class="ig-box${net === "Facebook" ? " fb" : ""}"><div class="ig-head">${net}</div>${body}</div>`;
+}
+
+// The Facebook line of the auto-publishing panel.
+function fbPanelHTML(st) {
+  const f = st.facebook;
+  if (!f) return "";
+  const c = f.configured || {};
+  const missing = [!c.pageId && "FACEBOOK_PAGE_ID", !c.token && "FACEBOOK_PAGE_ACCESS_TOKEN"].filter(Boolean);
+  const modeLabel = { off: "OFF — nothing is published", test: "TEST — checks only, nothing is published", on: "ON — Approved posts publish at their time" }[f.mode];
+  return `<div class="fb-line mode-${f.mode}"><b>Facebook auto-publishing</b>
+    <span class="ig-mode">${modeLabel}</span>
+    ${f.page ? `<span>${f.page.link ? `<a href="${escapeHTML(f.page.link)}" target="_blank" rel="noopener">${escapeHTML(f.page.name)}</a>` : escapeHTML(f.page.name)}</span>` : ""}
+    ${missing.length ? `<span class="cal-warn">Missing in Vercel: ${missing.join(", ")}</span>` : ""}
+    ${f.error ? `<span class="cal-warn">Facebook: ${escapeHTML(f.error)}</span>` : ""}</div>`;
 }
 
 function igPanelHTML() {
@@ -486,7 +513,7 @@ function igPanelHTML() {
   const c = st.configured || {};
   const missing = [!c.token && "INSTAGRAM_ACCESS_TOKEN", !c.userId && "INSTAGRAM_USER_ID"].filter(Boolean);
   const modeLabel = { off: "OFF — nothing is published", test: "TEST — checks only, nothing is published", on: "ON — Approved posts publish at their time" }[st.mode];
-  const log = (st.log || []).map((l) => `<li><span class="muted">${new Date(l.at).toLocaleString()}</span> · ${escapeHTML(l.result)} · ${escapeHTML(l.title || l.postId || "")}${l.error ? ` — <span class="cal-warn">${escapeHTML(l.error)}</span>` : ""}${l.permalink ? ` · <a href="${escapeHTML(l.permalink)}" target="_blank" rel="noopener">view</a>` : ""}</li>`).join("");
+  const log = (st.log || []).map((l) => `<li><span class="muted">${new Date(l.at).toLocaleString()}</span> · ${escapeHTML(l.platform || "Instagram")} · ${escapeHTML(l.result)} · ${escapeHTML(l.title || l.postId || "")}${l.error ? ` — <span class="cal-warn">${escapeHTML(l.error)}</span>` : ""}${l.permalink ? ` · <a href="${escapeHTML(l.permalink)}" target="_blank" rel="noopener">view</a>` : ""}</li>`).join("");
   return `
     <div class="ig-panel mode-${st.mode}">
       <b>Instagram auto-publishing</b>
@@ -496,6 +523,7 @@ function igPanelHTML() {
       ${!st.production ? `<span class="ig-note">Preview site: the automatic schedule only runs on the production site.</span>` : ""}
       ${missing.length ? `<span class="cal-warn">Missing in Vercel: ${missing.join(", ")}</span>` : ""}
       ${st.error ? `<span class="cal-warn">Instagram: ${escapeHTML(st.error)}</span>` : ""}
+      ${fbPanelHTML(st)}
       ${log ? `<details class="ig-log"${igLogOpen ? " open" : ""} ontoggle="igLogOpen = this.open"><summary>Activity</summary><ul>${log}</ul></details>` : ""}
     </div>`;
 }

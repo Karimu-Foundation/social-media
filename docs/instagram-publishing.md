@@ -74,3 +74,37 @@ Project **karimu-posts-app**:
   generate a new one in the Meta app and update `INSTAGRAM_ACCESS_TOKEN`.
 - Instagram limits API posts per 24 hours; the bar shows the current usage.
 - Every attempt (test, published, error) is listed under **Activity**.
+
+## Facebook Page (same flow)
+
+A post scheduled in Post Scheduling with the **Facebook** channel works exactly
+like Instagram: it is published at its time once the post is **Approved**. The
+images and caption come from the post's **Facebook version** (its copy, with the
+website link). Same cron, same "Publish now / Test now" buttons, same Activity
+list (each row says Instagram or Facebook). Code: `lib/facebook.js`, routed by
+channel in `lib/ig-publish.js`.
+
+| Instagram post | On Facebook |
+|---|---|
+| Single image / square | Photo post (`/{page}/photos`) |
+| Carousel (2–10) | Multi-photo post (`/{page}/feed` with the photos attached) |
+| Story | Page story (`/{page}/photo_stories`) |
+| Reel / video | Not auto-published yet |
+
+**Environment variables** (Vercel → Settings → Environment Variables):
+
+| Name | Value |
+|---|---|
+| `FACEBOOK_PAGE_ID` | the Page's numeric id (also accepted: `FB_PAGE_ID`, `META_PAGE_ID`) |
+| `FACEBOOK_PAGE_ACCESS_TOKEN` | a Page access token, or a long-lived user token with access to the Page (also accepted: `FACEBOOK_ACCESS_TOKEN`, `FB_PAGE_ACCESS_TOKEN`, `FB_ACCESS_TOKEN`, `META_PAGE_ACCESS_TOKEN`, `META_ACCESS_TOKEN`) |
+| `FACEBOOK_PUBLISHING` | `off` (default) · `test` (checks the Page, the token and the images; posts nothing) · `on` |
+| `FACEBOOK_API_VERSION` | optional, default `v22.0` |
+
+The Meta app needs **pages_manage_posts** and **pages_read_engagement** (plus
+**pages_show_list** when the token is a user token). A Page token made from a
+long-lived user token does not expire.
+
+**Validation:** open Post Scheduling — the bar's "Facebook auto-publishing"
+line shows the Page name when the id and token work (or which variable is
+missing). Set `FACEBOOK_PUBLISHING=test`, redeploy, **Test now** on a Facebook
+slot; then `on` and **Publish now** on one post. `off` + redeploy stops it.
