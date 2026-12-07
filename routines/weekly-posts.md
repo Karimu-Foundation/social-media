@@ -188,10 +188,14 @@ for YouTube** (on YouTube, Shorts only — no long videos). Both are the
    folder **"Content Studio – Reels e Shorts"**
    `1_6Rea4pU_Gyg5fjER2BGe2flko6kMQNq`, named like `reel-YYYY-MM-DD-en.mp4`.
 5. Copy the 4 `-preview.mp4` and `-cover.jpg` files to `videos/previews/`,
-   and the 4 full `.mp4` files to `videos/full/` (Instagram and Facebook fetch
-   them from the site when the Reel is auto-published; set
+   and put the 4 full `.mp4` files in the `videos` branch with
+   `node tools/video/videos-branch.js <the 4 .mp4 files>` (Instagram and
+   Facebook fetch them from the site at `/videos/full/<name>.mp4` when the
+   Reel is auto-published; the script also drops videos older than 14 days and
+   force-pushes `videos` — the comms team authorized this for that branch
+   only). **Never commit MP4s to `videos/full/` on main.** Set
    `file: "videos/full/<name>.mp4"` in each `videos[lang]`, like
-   `posts-videos-2026-12-07.js`), and
+   `posts-videos-2026-12-07.js`, and
    add both posts to `posts-videos-YYYY-MM-DD.js` (copy
    `posts-videos-2026-11-26.js`: `videos["en-US"|"pt-BR"]` with preview, cover,
    Drive id, duration; Reel → `channels: ["Instagram"]`, Short →

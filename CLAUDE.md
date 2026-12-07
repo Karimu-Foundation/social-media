@@ -87,9 +87,12 @@ Static site + one serverless function. No build step; Vercel zero-config.
 - **Reels & Shorts.** `tools/video/build-video.js` turns Drive clips into a
   1080×1920 Reel / YouTube Short (Karimu logo on every clip, hook, captions, end card; ~2.9 MB so
   it fits one Drive connector upload) plus a 480×854 preview and a cover.
-  Full files live in the Drive folder "Content Studio – Reels e Shorts" and are
-  also committed in `videos/full/` (Meta fetches them from the site for
-  auto-publishing); the preview + cover are committed in `videos/previews/`. A video post
+  Full files live in the Drive folder "Content Studio – Reels e Shorts" and,
+  for auto-publishing, in the **`videos` branch** (never merged; recreated
+  weekly with the last 14 days of videos by `tools/video/videos-branch.js`,
+  force-push authorized for that branch only). `api/video.js` serves them at
+  `/videos/full/<name>.mp4` (rewrite in `vercel.json`), so they never enter
+  main's history. The preview + cover are committed in `videos/previews/`. A video post
   (`posts-videos-*.js`) carries `videos: { "en-US": {platform, preview, cover,
   driveId, duration}, "pt-BR": {...} }`; the app shows the cover on the card
   and a `<video>` preview + Drive download link in the modal.
@@ -131,7 +134,7 @@ Static site + one serverless function. No build step; Vercel zero-config.
   video post → REELS (two steps: the container is created, Meta processes the
   video, a later cron run publishes it once FINISHED — `ig.container`,
   status `processing`); kraft posts are not auto-published. A Reel needs its
-  full MP4 committed: `videos[lang].file` = `videos/full/<name>.mp4`. Results (`ig.status`,
+  full MP4 in the `videos` branch: `videos[lang].file` = `videos/full/<name>.mp4`. Results (`ig.status`,
   `ig.permalink`, …) are owned by the server: `/api/calendar` ignores them from
   browsers. `INSTAGRAM_PUBLISHING`: `off` (default, nothing sent) | `test`
   (containers created and checked, never published) | `on`. Token:
@@ -145,7 +148,7 @@ Static site + one serverless function. No build step; Vercel zero-config.
   prepares a Facebook slot from the post's Facebook version
   (`inPlatform(post, "Facebook")`). Single → photo post, carousel →
   multi-photo post, story → Page story, video → Facebook Reel (Page Reels
-  API, same committed MP4).
+  API, same MP4 from the `videos` branch).
   `FACEBOOK_PUBLISHING`: `off` (default) | `test` (Page, token and images
   checked, nothing posted) | `on`. `FB_PAGE_ID` +
   `FB_PAGE_TOKEN` (set in Vercel; aliases listed in `lib/facebook.js`).

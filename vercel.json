@@ -14,12 +14,19 @@
     },
     "api/ig-publish.js": {
       "maxDuration": 60
+    },
+    "api/video.js": {
+      "maxDuration": 30
     }
   },
   "rewrites": [
     {
       "source": "/ig/:id.jpg",
       "destination": "/api/ig-image?id=:id"
+    },
+    {
+      "source": "/videos/full/:name",
+      "destination": "/api/video?name=:name"
     }
   ],
   "crons": [

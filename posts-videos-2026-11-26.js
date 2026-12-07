@@ -12,8 +12,12 @@
   if (typeof POSTS === "undefined") return;
 
   const V = "videos/previews/";
+  const FULL = new Set(["reel-2026-11-26-en", "reel-2026-11-26-pt"]);
   function vid(name, platform, driveId) {
-    return { platform, preview: V + name + "-preview.mp4", cover: V + name + "-cover.jpg", driveId, duration: 14.3 };
+    // file: the full MP4 in the `videos` branch (served at /videos/full/), for
+    // auto-publishing the Reel. Only the Reel's files were added (Dec 7).
+    const file = FULL.has(name) ? "videos/full/" + name + ".mp4" : undefined;
+    return { platform, preview: V + name + "-preview.mp4", cover: V + name + "-cover.jpg", file, driveId, duration: 14.3 };
   }
 
   const CLIPS_NOTE = "Clips from the Drive (organized folder): '2026-09-25-Ayalagaya Ward-Competition-12' (volunteers arriving at the school competition) and 'Maasai Visit-27'. Confirm that clip 2 was filmed in Ayalagaya (its caption says so) and that the people on screen agreed to be filmed before posting. No figures used.";
