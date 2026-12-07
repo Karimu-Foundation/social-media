@@ -366,7 +366,7 @@ function captionFor(post, channel) {
   const link = String(post.link || "").trim();
   let linkNote = "";
   if (channel === "Facebook" && link && !/^n\/a/i.test(link)) {
-    if (/\[VERIFY/i.test(link)) linkNote = "the post's link is still marked [VERIFY], so no link was added";
+    if (/\[VERIFY/i.test(link)) linkNote = "Caption as approved; no link added (the post's link field has no confirmed address)";
     else if (/^(https?:\/\/)?([a-z0-9-]+\.)+[a-z]{2,}(\/\S*)?$/i.test(link) && !copy.includes(link.replace(/^https?:\/\//, ""))) {
       copy += "\n\n" + (/^https?:/i.test(link) ? link : "https://" + link);
     }
@@ -533,7 +533,7 @@ function igSlotHTML(s, post) {
         : `<div class="ig-ready">${g.media.length} image${g.media.length > 1 ? "s" : ""} (${g.kind === "STORIES" ? "Story" : g.kind === "CAROUSEL" ? "carousel" : "single"}) ·
         <a href="${location.origin}/ig/${g.media[0]}.jpg" target="_blank" rel="noopener">view</a></div>`}
       ${when}
-      ${(() => { const n = post && captionFor(inLanguage(inPlatform(post, net), lang), net).linkNote; return n ? `<div class="cal-warn">${escapeHTML(n)}</div>` : ""; })()}
+      ${(() => { const n = post && captionFor(inLanguage(inPlatform(post, net), lang), net).linkNote; return n ? `<div class="ig-state muted">${escapeHTML(n)}</div>` : ""; })()}
       ${net === "Facebook" && post && basePlatform(post) !== "Facebook" && !(post.platforms && post.platforms.Facebook) ? `<div class="cal-warn">This post has no Facebook version: the ${escapeHTML(basePlatform(post))} caption is used</div>` : ""}
       ${g.status === "tested" ? `<div class="ig-state ok">✓ Test passed — ${net} accepted the images</div>` : ""}
       ${g.status === "error" ? `<div class="cal-warn">${net}: ${escapeHTML(g.error)}</div>` : ""}

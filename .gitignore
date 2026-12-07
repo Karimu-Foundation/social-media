@@ -3,3 +3,6 @@ node_modules/
 .env
 .env.local
 .env*
+
+# Full Reel/Short MP4s live in the `videos` branch (tools/video/videos-branch.js), never on main.
+videos/full/

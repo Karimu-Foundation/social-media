@@ -115,9 +115,14 @@ A video post (Reel / Short) scheduled on Instagram or Facebook is auto-published
 too, with the same rules (Approved, a time, the network's switch on).
 
 - **The video must be on the site.** Meta downloads it from a public URL, and
-  the Drive is not one. Each video post's `videos[lang].file` points to the full
-  1080×1920 MP4 committed under `videos/full/` (built by
-  `tools/video/build-video.js`, ~2.7 MB, H.264/AAC, faststart); the cover is the
+  the Drive is not one. The full 1080×1920 MP4s (built by
+  `tools/video/build-video.js`, ~2.7 MB, H.264/AAC, faststart) live in the
+  **`videos` branch** of this public repo — never merged, so main's history
+  doesn't grow. `api/video.js` serves them at `/videos/full/<name>.mp4`.
+  The weekly routine adds the new videos and drops those older than 14 days
+  with `node tools/video/videos-branch.js <files…>` (it recreates the branch as
+  one commit and force-pushes it — authorized for that branch only). Each video
+  post's `videos[lang].file` = `videos/full/<name>.mp4`; the cover is the
   `videos/previews/…-cover.jpg`. A video without `file` shows "the full video
   isn't in the repo yet" in its slot and is not published.
 - **Instagram:** a REELS container is created with the video, the cover and the
