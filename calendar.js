@@ -322,6 +322,8 @@ function igKindFor(post) {
   if (!KarimuKit.isKarimuPost(post)) return { error: "only Karimu-style posts can be auto-published" };
   const n = post.slides.length;
   if (post.kformat === "reel-cover") return { error: "a Reel cover needs the video; not auto-published yet" };
+  // Never publish unfinished copy.
+  if (/\[VERIFY|ASSET NEEDED/i.test(post.copy || "")) return { error: "the copy still has a [VERIFY] or ASSET NEEDED marker" };
   if (post.kformat === "story") return { kind: "STORIES", n };
   if (n > 10) return { error: "carousels take at most 10 slides" };
   return { kind: n > 1 ? "CAROUSEL" : "IMAGE", n };
@@ -338,6 +340,23 @@ function igSrc(raw, lang, channel) {
   return h.toString(16) + t.length.toString(16);
 }
 const igLangOf = (slot, raw) => slot.lang || languagesOf(raw)[0];
+
+// The caption a network gets: copy + hashtags. On Facebook links work, so the
+// post's link is added when it is a real address not already in the copy;
+// a link still marked [VERIFY] is left out (and the slot says so).
+function captionFor(post, channel) {
+  let copy = post.copy || "";
+  const link = String(post.link || "").trim();
+  let linkNote = "";
+  if (channel === "Facebook" && link && !/^n\/a/i.test(link)) {
+    if (/\[VERIFY/i.test(link)) linkNote = "the post's link is still marked [VERIFY], so no link was added";
+    else if (/^(https?:\/\/)?([a-z0-9-]+\.)+[a-z]{2,}(\/\S*)?$/i.test(link) && !copy.includes(link.replace(/^https?:\/\//, ""))) {
+      copy += "\n\n" + (/^https?:/i.test(link) ? link : "https://" + link);
+    }
+  }
+  // 2200 characters: Instagram's limit, and what the shared calendar stores.
+  return { caption: [copy, (post.hashtags || []).join(" ")].filter(Boolean).join("\n\n").slice(0, 2200), linkNote };
+}
 
 // Best-quality JPEG under ~600 KB (Instagram wants JPEG; the store takes
 // < 1 MB per request and base64 adds a third).
@@ -403,7 +422,7 @@ async function igPrepare(slotId) {
     if (!r.ok) throw new Error(`Uploading slide ${i + 1} failed: ` + (j.error || "error " + r.status));
     media.push(j.id);
   }
-  const caption = [post.copy, (post.hashtags || []).join(" ")].filter(Boolean).join("\n\n").slice(0, 2200);
+  const { caption } = captionFor(post, slot.channel);
   const src = igSrc(raw, lang, slot.channel);
   await calMutate((c) => {
     const s = c.slots.find((x) => x.id === slotId);
@@ -484,6 +503,8 @@ function igSlotHTML(s, post) {
       <div class="ig-ready">${g.media.length} image${g.media.length > 1 ? "s" : ""} (${g.kind === "STORIES" ? "Story" : g.kind === "CAROUSEL" ? "carousel" : "single"}) ·
         <a href="${location.origin}/ig/${g.media[0]}.jpg" target="_blank" rel="noopener">view</a></div>
       ${when}
+      ${(() => { const n = post && captionFor(inLanguage(inPlatform(post, net), lang), net).linkNote; return n ? `<div class="cal-warn">${escapeHTML(n)}</div>` : ""; })()}
+      ${net === "Facebook" && post && basePlatform(post) !== "Facebook" && !(post.platforms && post.platforms.Facebook) ? `<div class="cal-warn">This post has no Facebook version: the ${escapeHTML(basePlatform(post))} caption is used</div>` : ""}
       ${g.status === "tested" ? `<div class="ig-state ok">✓ Test passed — ${net} accepted the images</div>` : ""}
       ${g.status === "error" ? `<div class="cal-warn">${net}: ${escapeHTML(g.error)}</div>` : ""}
       ${g.status === "publishing" ? `<div class="cal-warn">Publishing in progress — check ${net} before retrying</div>` : ""}
