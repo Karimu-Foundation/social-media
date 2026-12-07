@@ -142,8 +142,8 @@ Static site + one serverless function. No build step; Vercel zero-config.
   (`inPlatform(post, "Facebook")`). Single → photo post, carousel →
   multi-photo post, story → Page story; videos not yet.
   `FACEBOOK_PUBLISHING`: `off` (default) | `test` (Page, token and images
-  checked, nothing posted) | `on`. `FACEBOOK_PAGE_ID` +
-  `FACEBOOK_PAGE_ACCESS_TOKEN` (aliases listed in `lib/facebook.js`).
+  checked, nothing posted) | `on`. `FB_PAGE_ID` +
+  `FB_PAGE_TOKEN` (set in Vercel; aliases listed in `lib/facebook.js`).
 - `api/generate-posts.js` — calls the Anthropic API to draft new posts. Reads
   every file in `knowledge/` at request time and the photo library index.
   Needs `ANTHROPIC_API_KEY`; add `ANTHROPIC_WORKSPACE_ID` too if the key is

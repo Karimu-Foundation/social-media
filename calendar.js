@@ -497,7 +497,7 @@ function fbPanelHTML(st) {
   const f = st.facebook;
   if (!f) return "";
   const c = f.configured || {};
-  const missing = [!c.pageId && "FACEBOOK_PAGE_ID", !c.token && "FACEBOOK_PAGE_ACCESS_TOKEN"].filter(Boolean);
+  const missing = [!c.pageId && "FB_PAGE_ID", !c.token && "FB_PAGE_TOKEN"].filter(Boolean);
   const modeLabel = { off: "OFF — nothing is published", test: "TEST — checks only, nothing is published", on: "ON — Approved posts publish at their time" }[f.mode];
   return `<div class="fb-line mode-${f.mode}"><b>Facebook auto-publishing</b>
     <span class="ig-mode">${modeLabel}</span>

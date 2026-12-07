@@ -95,8 +95,8 @@ channel in `lib/ig-publish.js`.
 
 | Name | Value |
 |---|---|
-| `FACEBOOK_PAGE_ID` | the Page's numeric id (also accepted: `FB_PAGE_ID`, `META_PAGE_ID`) |
-| `FACEBOOK_PAGE_ACCESS_TOKEN` | a Page access token, or a long-lived user token with access to the Page (also accepted: `FACEBOOK_ACCESS_TOKEN`, `FB_PAGE_ACCESS_TOKEN`, `FB_ACCESS_TOKEN`, `META_PAGE_ACCESS_TOKEN`, `META_ACCESS_TOKEN`) |
+| `FB_PAGE_ID` | the Page's numeric id (also accepted: `FACEBOOK_PAGE_ID`, `META_PAGE_ID`) |
+| `FB_PAGE_TOKEN` | the Page access token, or a long-lived user token with access to the Page (also accepted: `FACEBOOK_PAGE_ACCESS_TOKEN`, `FACEBOOK_ACCESS_TOKEN`, `FB_PAGE_ACCESS_TOKEN`, `FB_ACCESS_TOKEN`, `META_PAGE_ACCESS_TOKEN`, `META_ACCESS_TOKEN`) |
 | `FACEBOOK_PUBLISHING` | `off` (default) · `test` (checks the Page, the token and the images; posts nothing) · `on` |
 | `FACEBOOK_API_VERSION` | optional, default `v22.0` |
 
