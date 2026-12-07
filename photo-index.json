@@ -1,7 +1,7 @@
 {
  "note": "Curated photo library pulled from the Karimu shared Drive. Tags were assigned after visual review. Photos are resized copies committed to this repo so the artwork renderer and the PNG export can use them without CORS or Drive sign-in. Re-run the library script to extend it.",
  "drive": "https://drive.google.com/drive/u/0/folders/0AFQB35McY4XQUk9PVA",
- "generated": "2026-11-30",
+ "generated": "2026-12-07",
  "photos": [
   {
    "id": "1-jQ1vqu1n",
@@ -595,6 +595,104 @@
     "entrepreneurship"
    ],
    "caption": "Young chicks in a brooder with feeders and water at a family chicken farm in Ayalagaya, September 2026."
+  },
+  {
+   "id": "16lR7PiRgp",
+   "file": "images/library/16lR7PiRgp.jpg",
+   "title": "2026-10-22-Arri-Expansion of Arri water project- water flow rate testing",
+   "driveId": "16lR7PiRgpwpA_CdWQvDO5dWtuGBWC1u0",
+   "ward": "Arri",
+   "place": "Arri Water Project expansion (sedimentation tank)",
+   "year": 2026,
+   "stage": "after",
+   "topics": [
+    "water",
+    "infrastructure",
+    "testing"
+   ],
+   "caption": "Water pouring from the new pipe into a tank during flow-rate testing of the Arri water expansion, October 2026."
+  },
+  {
+   "id": "1icUvYnOgg",
+   "file": "images/library/1icUvYnOgg.jpg",
+   "title": "2026-04-09-KARIMU STAFF-MADELINE KAAYA",
+   "driveId": "1icUvYnOggrnaKwfrgYgbL7TN4W8VhJtJ",
+   "ward": "Not recorded",
+   "place": "Not recorded",
+   "year": 2026,
+   "stage": "portrait",
+   "topics": [
+    "staff",
+    "education",
+    "Madeline Kaaya"
+   ],
+   "caption": "Staff portrait of Madeline Kaaya, Karimu Education team, April 2026."
+  },
+  {
+   "id": "1fjumgtxOX",
+   "file": "images/library/1fjumgtxOX.jpg",
+   "title": "2026-09-23-Ayalagaya Ward-DK Health Center-01.jpg",
+   "driveId": "1fjumgtxOXf2S7wkl7iY-CY_s6ymRhaAg",
+   "ward": "Ayalagaya",
+   "place": "Dareda Kati Health Center",
+   "year": 2026,
+   "stage": "in use",
+   "topics": [
+    "health",
+    "maternity",
+    "ambulance",
+    "volunteers"
+   ],
+   "caption": "A health worker and a visiting volunteer talk outside the maternity building at Dareda Kati Health Center, with the ambulance behind them, September 2026."
+  },
+  {
+   "id": "11RiLg1wzS",
+   "file": "images/library/11RiLg1wzS.jpg",
+   "title": "2026-09-26-Ayalagaya Ward-Leadership Program-033.heic",
+   "driveId": "11RiLg1wzSOI-CVkiOFYiBIcHT1kJL-h1",
+   "ward": "Ayalagaya",
+   "place": "Not recorded",
+   "year": 2026,
+   "stage": "during",
+   "topics": [
+    "education",
+    "leadership",
+    "students",
+    "volunteers"
+   ],
+   "caption": "Secondary students smiling during the leadership program, September 2026."
+  },
+  {
+   "id": "1Befk5Dfa6",
+   "file": "images/library/1Befk5Dfa6.jpg",
+   "title": "2026-09-26-Ayalagaya Ward-Leadership Program-015.heic",
+   "driveId": "1Befk5Dfa6SfOxP2bwKNk1a_32J96iQtc",
+   "ward": "Ayalagaya",
+   "place": "Not recorded",
+   "year": 2026,
+   "stage": "during",
+   "topics": [
+    "education",
+    "leadership",
+    "students"
+   ],
+   "caption": "Painted handprints with first names on a classroom wall from the leadership program, September 2026."
+  },
+  {
+   "id": "1f3qxFPW2T",
+   "file": "images/library/1f3qxFPW2T.jpg",
+   "title": "2026-09-26-Ayalagaya Ward-Leadership Program-097.heic",
+   "driveId": "1f3qxFPW2TnLV-qHf0_1Wj1Ifk3XtGqGb",
+   "ward": "Ayalagaya",
+   "place": "Not recorded",
+   "year": 2026,
+   "stage": "during",
+   "topics": [
+    "education",
+    "leadership",
+    "careers"
+   ],
+   "caption": "Career cards (public health officer, mechanic, electrician and others) laid out on a table during the leadership program, September 2026."
   }
  ]
 }
