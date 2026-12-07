@@ -318,7 +318,13 @@ async function igFetchStatus() {
 // Which media a post becomes, or why it can't be auto-published.
 function igKindFor(post) {
   if (!post) return { error: "post not in this browser" };
-  if (post.videos) return { error: "videos (Reels/Shorts) are not auto-published yet" };
+  if (post.videos) {
+    // A Reel: the full video must be committed (videos/full/), in the slot's language.
+    const v = reelVideo(post);
+    if (!v || !v.file) return { error: "the full video isn't in the repo yet (videos/full/), so it can't be auto-published" };
+    if (/\[VERIFY|ASSET NEEDED/i.test(post.copy || "")) return { error: "the copy still has a [VERIFY] or ASSET NEEDED marker" };
+    return { kind: "REELS", n: 1 };
+  }
   if (!KarimuKit.isKarimuPost(post)) return { error: "only Karimu-style posts can be auto-published" };
   const n = post.slides.length;
   if (post.kformat === "reel-cover") return { error: "a Reel cover needs the video; not auto-published yet" };
@@ -329,17 +335,28 @@ function igKindFor(post) {
   return { kind: n > 1 ? "CAROUSEL" : "IMAGE", n };
 }
 
+// The video of a video post in the language it is shown in (its `file` is the
+// full 1080×1920 MP4 committed under videos/full/).
+function reelVideo(post) {
+  if (!post || !post.videos) return null;
+  return post.videos[post.language || langOf(post)] || post.videos["en-US"] || null;
+}
+
 // Fingerprint of what the images/caption are made from (post text + slides
 // in the slot's language). Uploaded photos are per browser, so they are left
 // out: otherwise two browsers would keep re-preparing each other's images.
 function igSrc(raw, lang, channel) {
   const p = inLanguage(inPlatform(raw, channel || "Instagram"), lang);
-  const t = JSON.stringify([p.copy, p.hashtags, p.slides, p.kformat, p.size]);
+  const v = reelVideo(p);
+  // Image posts keep their old fingerprint (no re-prepare after this change).
+  const t = JSON.stringify(v ? [p.copy, p.hashtags, v.file || "", v.cover || "", p.link || ""] : [p.copy, p.hashtags, p.slides, p.kformat, p.size]);
   let h = 5381;
   for (let i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0;
   return h.toString(16) + t.length.toString(16);
 }
 const igLangOf = (slot, raw) => slot.lang || languagesOf(raw)[0];
+// Images uploaded, or — for a Reel — the video chosen.
+const igPrepared = (g) => (g && g.kind === "REELS" ? !!g.video : !!(g && g.media && g.media.length));
 
 // The caption a network gets: copy + hashtags. On Facebook links work, so the
 // post's link is added when it is a real address not already in the copy;
@@ -389,7 +406,7 @@ function igNeedsPrepare(s) {
   if (!raw || getEntry(raw.id).status !== "approved") return false;
   const lang = igLangOf(s, raw);
   if (igKindFor(inLanguage(inPlatform(raw, s.channel), lang)).error) return false;
-  return !(g.media && g.media.length) || g.src !== igSrc(raw, lang, s.channel);
+  return !igPrepared(g) || g.src !== igSrc(raw, lang, s.channel);
 }
 
 async function igPrepare(slotId) {
@@ -401,6 +418,17 @@ async function igPrepare(slotId) {
   const post = withAssets(inLanguage(inPlatform(raw, slot.channel), lang));
   const k = igKindFor(post);
   if (k.error) throw new Error(k.error);
+  if (k.kind === "REELS") {
+    // Nothing to render: the committed video and its cover are used as they are.
+    const v = reelVideo(post);
+    const { caption } = captionFor(post, slot.channel);
+    const src = igSrc(raw, lang, slot.channel);
+    await calMutate((c) => {
+      const s = c.slots.find((x) => x.id === slotId);
+      if (s) s.ig = Object.assign({}, s.ig || {}, { media: [], video: v.file, cover: v.cover || "", kind: "REELS", caption, src, preparedAt: new Date().toISOString() });
+    });
+    return;
+  }
   const media = [];
   const n = post.slides.length;
   for (let i = 0; i < n; i++) {
@@ -480,7 +508,7 @@ function igSlotHTML(s, post) {
   const approved = post && getEntry(post.id).status === "approved";
   const busy = igBusy[s.id];
   const mode = autoMode(net);
-  const ready = g.media && g.media.length && post && g.src === igSrc(post, lang, net);
+  const ready = igPrepared(g) && post && g.src === igSrc(post, lang, net);
   let body;
   if (g.status === "published") {
     body = `<div class="ig-state ok">✓ Published${g.permalink ? ` · <a href="${escapeHTML(g.permalink)}" target="_blank" rel="noopener">view</a>` : ""}</div>`;
@@ -500,14 +528,17 @@ function igSlotHTML(s, post) {
       : mode === "test" ? `<div class="ig-state muted">Test mode: checked at ${escapeHTML(igWhen(s))}, not published</div>`
       : `<div class="ig-state muted">Ready · publishing is off</div>`;
     body = `
-      <div class="ig-ready">${g.media.length} image${g.media.length > 1 ? "s" : ""} (${g.kind === "STORIES" ? "Story" : g.kind === "CAROUSEL" ? "carousel" : "single"}) ·
-        <a href="${location.origin}/ig/${g.media[0]}.jpg" target="_blank" rel="noopener">view</a></div>
+      ${g.kind === "REELS"
+        ? `<div class="ig-ready">Reel video · <a href="${location.origin}/${g.video}" target="_blank" rel="noopener">view</a></div>`
+        : `<div class="ig-ready">${g.media.length} image${g.media.length > 1 ? "s" : ""} (${g.kind === "STORIES" ? "Story" : g.kind === "CAROUSEL" ? "carousel" : "single"}) ·
+        <a href="${location.origin}/ig/${g.media[0]}.jpg" target="_blank" rel="noopener">view</a></div>`}
       ${when}
       ${(() => { const n = post && captionFor(inLanguage(inPlatform(post, net), lang), net).linkNote; return n ? `<div class="cal-warn">${escapeHTML(n)}</div>` : ""; })()}
       ${net === "Facebook" && post && basePlatform(post) !== "Facebook" && !(post.platforms && post.platforms.Facebook) ? `<div class="cal-warn">This post has no Facebook version: the ${escapeHTML(basePlatform(post))} caption is used</div>` : ""}
       ${g.status === "tested" ? `<div class="ig-state ok">✓ Test passed — ${net} accepted the images</div>` : ""}
       ${g.status === "error" ? `<div class="cal-warn">${net}: ${escapeHTML(g.error)}</div>` : ""}
       ${g.status === "publishing" ? `<div class="cal-warn">Publishing in progress — check ${net} before retrying</div>` : ""}
+      ${g.status === "processing" ? `<div class="ig-state busy"><i class="spin"></i> ${net} is processing the video — it is published on the next check (every 10 min)</div>` : ""}
       ${mode !== "off" && g.status !== "publishing" ? `<button class="small ghost ig-btn" onclick="igPublishNow('${s.id}')">${mode === "on" ? "Publish now" : "Test now"}</button>` : ""}`;
   }
   return `<div class="ig-box${net === "Facebook" ? " fb" : ""}"><div class="ig-head">${net}</div>${body}</div>`;

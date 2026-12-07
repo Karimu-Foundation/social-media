@@ -89,7 +89,7 @@ channel in `lib/ig-publish.js`.
 | Single image / square | Photo post (`/{page}/photos`) |
 | Carousel (2–10) | Multi-photo post (`/{page}/feed` with the photos attached) |
 | Story | Page story (`/{page}/photo_stories`) |
-| Reel / video | Not auto-published yet |
+| Reel / video | Facebook Reel (`/{page}/video_reels`: start → Facebook fetches the video from its URL → finish as PUBLISHED; it can take a few minutes to appear) |
 
 **Environment variables** (Vercel → Settings → Environment Variables):
 
@@ -108,3 +108,24 @@ long-lived user token does not expire.
 line shows the Page name when the id and token work (or which variable is
 missing). Set `FACEBOOK_PUBLISHING=test`, redeploy, **Test now** on a Facebook
 slot; then `on` and **Publish now** on one post. `off` + redeploy stops it.
+
+## Reels (Instagram and Facebook)
+
+A video post (Reel / Short) scheduled on Instagram or Facebook is auto-published
+too, with the same rules (Approved, a time, the network's switch on).
+
+- **The video must be on the site.** Meta downloads it from a public URL, and
+  the Drive is not one. Each video post's `videos[lang].file` points to the full
+  1080×1920 MP4 committed under `videos/full/` (built by
+  `tools/video/build-video.js`, ~2.7 MB, H.264/AAC, faststart); the cover is the
+  `videos/previews/…-cover.jpg`. A video without `file` shows "the full video
+  isn't in the repo yet" in its slot and is not published.
+- **Instagram:** a REELS container is created with the video, the cover and the
+  caption; Meta processes the video, which often takes longer than one function
+  run. The slot then shows "processing" and the cron publishes it on a later run
+  (every 10 min) once Instagram says FINISHED — so a Reel can go out up to ~10
+  minutes after its time. Still processing after 1 hour → error.
+  `test` mode creates the container and waits for FINISHED, never publishes.
+- **Facebook:** published in one go through the Page Reels API; `test` mode
+  checks the Page, the token and that the video URL answers.
+- YouTube Shorts are not auto-published (a different API).
