@@ -626,7 +626,7 @@
       "<span style='background:" + C.rust + ";color:#fff;font-weight:800;font-size:20px;letter-spacing:.14em;text-transform:uppercase;padding:10px 20px;border-radius:999px'>" + esc(a.tag || T.news) + "</span>" +
       "<span style='font-weight:700;font-size:22px;letter-spacing:.08em;text-transform:uppercase;color:" + t.muted + "'>" + esc(a.date || "") + "</span></div>" +
       "<div style='height:34px'></div>" + titleTag(a, t.title, t.hl, fitTitle(a.title, square ? 60 : 68)) +
-      "<div style='height:32px'></div>" + photo(a.photoFile, a.photoBrief, square ? 330 : 470, t) +
+      "<div style='height:32px'></div>" + photo(a.photoFile, a.photoBrief, square ? 330 : 470, t, { pos: a.photoPosition }) +
       (a.body ? "<p class='kk-body' style='color:" + t.text + ";margin-top:28px;font-size:" + (square ? 25 : 28) + "px'>" + rich(a.body, t.title) + "</p>" : "") +
       "</div>" + foot(a, t, ctx);
   };
