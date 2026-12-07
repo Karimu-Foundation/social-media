@@ -6,6 +6,9 @@
     "api/translate-post.js": {
       "maxDuration": 60
     },
+    "api/adapt-post.js": {
+      "maxDuration": 60
+    },
     "api/ig-cron.js": {
       "maxDuration": 60
     },

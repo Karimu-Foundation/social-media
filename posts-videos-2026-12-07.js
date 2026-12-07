@@ -85,6 +85,146 @@ Inscreva-se para ver mais de Ayalagaya, Arri e Dabil.`,
     }),
   ];
 
+  // ---- The same videos on the other platforms (same files, copy rewritten
+  // per platform; knowledge/06-channel-playbooks.md → "Cross-platform set").
+  const SITE = "https://karimufoundation.org";
+  const PLATFORM_VERSIONS = {
+    "v261207-reel": {
+      Facebook: { format: "Reel", link: SITE,
+        title: "Reel: Girls Who Will Lead",
+        copy: `Girls who will lead. 💪
+
+In September, volunteers from Brazil led a leadership training for girls from Tsaayo and Dohom Secondary Schools: games, teamwork and a first look at careers, from mechanic to public health officer.
+
+Share this with a girl who is going to lead. More at ${SITE}`,
+        cta: "Share", hashtags: ["#Karimu", "#GirlsEducation", "#Tanzania"],
+        altText: "Short video: secondary-school girls do a circle activity and dance with volunteers in a classroom, then a wall of painted handprints and career cards; Karimu end card.",
+        versions: { "pt-BR": {
+          title: "Reel: meninas que vão liderar",
+          copy: `Meninas que vão liderar. 💪
+
+Em setembro, voluntários do Brasil conduziram uma formação de liderança para alunas das escolas secundárias de Tsaayo e Dohom: dinâmicas, trabalho em equipe e um primeiro contato com profissões, de mecânica a agente de saúde pública.
+
+Compartilhe com uma menina que vai liderar. Saiba mais em ${SITE}`,
+          cta: "Compartilhe", hashtags: ["#Karimu", "#EducaçãoDeMeninas", "#Tanzânia"],
+          altText: "Vídeo curto: alunas do ensino secundário fazem uma dinâmica em roda e dançam com voluntários numa sala de aula; depois, um mural de mãos pintadas e cartões de profissões; cartão final da Karimu.",
+        } } },
+      LinkedIn: { format: "Native video", link: SITE,
+        title: "Girls Who Will Lead",
+        copy: `Leadership is a skill, and it can be practiced early.
+
+In September 2026, Karimu's Brazilian volunteer group ran a leadership training for female students from Tsaayo and Dohom Secondary Schools in Tanzania: teamwork exercises, games and a first look at careers, from mechanic and electrician to public health officer.
+
+What first showed you that you could lead?
+
+More: ${SITE}`,
+        cta: "Read more", hashtags: ["#GirlsEducation", "#Leadership", "#Volunteering", "#Tanzania", "#SocialImpact"],
+        altText: "Video: secondary-school girls in a leadership training with volunteers, a wall of handprints and career cards.",
+        versions: { "pt-BR": {
+          title: "Meninas que vão liderar",
+          copy: `Liderança é uma habilidade, e dá para praticar cedo.
+
+Em setembro de 2026, o grupo de voluntários brasileiros da Karimu conduziu uma formação de liderança para alunas das escolas secundárias de Tsaayo e Dohom, na Tanzânia: dinâmicas de equipe, jogos e um primeiro contato com profissões, de mecânica e eletricista a agente de saúde pública.
+
+O que primeiro mostrou a você que podia liderar?
+
+Mais: ${SITE}`,
+          cta: "Leia mais", hashtags: ["#EducaçãoDeMeninas", "#Liderança", "#Voluntariado", "#Tanzânia", "#ImpactoSocial"],
+          altText: "Vídeo: alunas do ensino secundário numa formação de liderança com voluntários, um mural de mãos pintadas e cartões de profissões.",
+        } } },
+      YouTube: { format: "Short", link: SITE,
+        title: "Girls who will lead: a leadership training in Tanzania",
+        copy: `Volunteers from Brazil led a leadership training for girls from Tsaayo and Dohom Secondary Schools in September 2026: games, teamwork and a first look at careers.
+
+${SITE}
+
+Subscribe for more from Ayalagaya, Arri and Dabil.`,
+        cta: "Subscribe", hashtags: ["#Karimu", "#Tanzania", "#Shorts"],
+        visual: "Same file as the Reel. Its end card says 'Follow along.'; rebuild with platform 'short' if the team wants 'Subscribe.' on YouTube.",
+        altText: "Short video: secondary-school girls in a leadership training with volunteers; Karimu end card.",
+        versions: { "pt-BR": {
+          title: "Meninas que vão liderar: formação de liderança na Tanzânia",
+          copy: `Voluntários do Brasil conduziram uma formação de liderança para alunas das escolas secundárias de Tsaayo e Dohom em setembro de 2026: dinâmicas, trabalho em equipe e um primeiro contato com profissões.
+
+${SITE}
+
+Inscreva-se para ver mais de Ayalagaya, Arri e Dabil.`,
+          cta: "Inscreva-se", hashtags: ["#Karimu", "#Tanzânia", "#Shorts"],
+          altText: "Vídeo curto: alunas do ensino secundário numa formação de liderança com voluntários; cartão final da Karimu.",
+        } } },
+    },
+    "v261207-short": {
+      Instagram: { format: "Reel", link: "n/a — Link in bio",
+        title: "Reel: Almost Five Times More Water",
+        copy: `Almost five times more water. 💧
+
+In 2026 the Arri community carried the pipes up the mountains by hand and laid them in the trenches. Now the expansion is complete and in testing.
+
+Comment and share! We need your engagement to keep fighting extreme poverty.`,
+        cta: "Comment and share", hashtags: ["#Karimu", "#Tanzania", "#CleanWater", "#Arri", "#CommunityLed", "#Reels"],
+        visual: "Same file as the Short. Its end card says 'Subscribe.'; rebuild with platform 'reel' for 'Follow along.' on Instagram.",
+        altText: "Short video of photos: Arri community members carry water pipes up a hillside, lower a pipe into a trench, and water gushes into a tank during testing; Karimu end card.",
+        versions: { "pt-BR": {
+          title: "Reel: quase cinco vezes mais água",
+          copy: `Quase cinco vezes mais água. 💧
+
+Em 2026, a comunidade de Arri carregou os canos montanha acima, à mão, e os assentou nas valas. Agora a ampliação está pronta e em testes.
+
+Comente e compartilhe! Precisamos do seu engajamento para continuar lutando contra a pobreza extrema.`,
+          cta: "Comente e compartilhe", hashtags: ["#Karimu", "#Tanzânia", "#ÁguaLimpa", "#Arri", "#ComunidadeLidera", "#Reels"],
+          altText: "Vídeo curto de fotos: moradores de Arri carregam canos por uma encosta, baixam um cano numa vala e a água jorra num reservatório durante os testes; cartão final da Karimu.",
+        } } },
+      Facebook: { format: "Reel", link: SITE,
+        title: "Reel: Almost Five Times More Water",
+        copy: `Almost five times more water for Arri. 💧
+
+This year the community carried the pipes up the mountains by hand and laid them in the trenches. Now the expansion of the water system is complete and in testing, with almost fivefold more water entering the system.
+
+Watch, share, and read more at ${SITE}`,
+        cta: "Watch and share", hashtags: ["#Karimu", "#CleanWater", "#Tanzania"],
+        altText: "Short video of photos: Arri community members carry water pipes up a hillside, lower a pipe into a trench, and water gushes into a tank during testing.",
+        versions: { "pt-BR": {
+          title: "Reel: quase cinco vezes mais água",
+          copy: `Quase cinco vezes mais água para Arri. 💧
+
+Este ano, a comunidade carregou os canos montanha acima, à mão, e os assentou nas valas. Agora a ampliação do sistema de água está pronta e em testes, com quase cinco vezes mais água entrando no sistema.
+
+Assista, compartilhe e saiba mais em ${SITE}`,
+          cta: "Assista e compartilhe", hashtags: ["#Karimu", "#ÁguaLimpa", "#Tanzânia"],
+          altText: "Vídeo curto de fotos: moradores de Arri carregam canos por uma encosta, baixam um cano numa vala e a água jorra num reservatório durante os testes.",
+        } } },
+      LinkedIn: { format: "Native video", link: SITE,
+        title: "Almost Five Times More Water",
+        copy: `Almost fivefold more water now enters Arri's water system in rural Tanzania.
+
+Alongside the engineers, the community did the heavy work: carrying pipes up the mountains by hand and laying them in hand-dug trenches. The expansion is now complete and in testing.
+
+When a community builds its own infrastructure, who should own the maintenance plan?
+
+More: ${SITE}`,
+        cta: "Read more", hashtags: ["#WaterSecurity", "#CommunityLed", "#InternationalDevelopment", "#Tanzania", "#SocialImpact"],
+        altText: "Video of photos: Arri community members carry water pipes, lay them in a trench, and water flows into a tank during testing.",
+        versions: { "pt-BR": {
+          title: "Quase cinco vezes mais água",
+          copy: `Quase cinco vezes mais água entra agora no sistema de água de Arri, na Tanzânia rural.
+
+Ao lado dos engenheiros, a comunidade fez o trabalho pesado: carregou os canos montanha acima, à mão, e os assentou em valas cavadas à mão. A ampliação está pronta e em testes.
+
+Quando uma comunidade constrói a própria infraestrutura, quem deve ser dono do plano de manutenção?
+
+Mais: ${SITE}`,
+          cta: "Leia mais", hashtags: ["#SegurançaHídrica", "#ComunidadeLidera", "#DesenvolvimentoInternacional", "#Tanzânia", "#ImpactoSocial"],
+          altText: "Vídeo de fotos: moradores de Arri carregam canos, assentam-nos numa vala e a água entra num reservatório durante os testes.",
+        } } },
+    },
+  };
+  NEW.forEach((p) => {
+    if (!PLATFORM_VERSIONS[p.id]) return;
+    p.platforms = PLATFORM_VERSIONS[p.id];
+    const base = p.channels[0];
+    p.channels = [base].concat(["Instagram", "Facebook", "LinkedIn", "YouTube"].filter((c) => c !== base));
+  });
+
   NEW.forEach((p) => {
     let at = -1;
     POSTS.forEach((x, i) => { if (x.pillar === p.pillar) at = i; });

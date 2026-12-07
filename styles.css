@@ -172,6 +172,7 @@ main { max-width: 1100px; margin: 0 auto; padding: 24px 20px 80px; }
   background: var(--offwhite);
 }
 .badge.channel { color: var(--sky); border-color: var(--sky); }
+.badge.channel.active { background: var(--sky); color: #fff; }
 .badge.status-pending { color: var(--pending); border-color: var(--pending); }
 .badge.status-review { color: var(--review); border-color: var(--review); }
 .badge.status-approved { color: var(--approved); border-color: var(--approved); }
@@ -415,6 +416,14 @@ button.ghost.danger:hover { border-color: var(--flagged); background: #fbe9e1; }
 .lang-tab.active { background: #2B5B7E; border-color: #2B5B7E; color: #fff; }
 .lang-tab.add { border-style: dashed; color: var(--muted); }
 .lang-tab:disabled { opacity: .6; cursor: progress; }
+/* Platform tabs sit above the language tabs: square corners tell them apart. */
+.platform-tab { border-radius: 8px; }
+.platform-tab.active { background: #3A74B0; border-color: #3A74B0; }
+.platform-tab .tab-x { margin-left: 6px; opacity: .6; font-weight: 700; }
+.platform-tab .tab-x:hover { opacity: 1; }
+.req-all-networks { display: inline-flex; font-weight: 600; }
+.ig-panel .fb-line { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(0,0,0,.08); }
+.ig-box.fb .ig-head { color: #1877F2; }
 
 /* Reels / Shorts: 9:16 cover on the card, HTML5 preview in the modal. */
 .card-thumb-video { aspect-ratio: 9 / 16; max-height: 420px; background: #1f3346; }

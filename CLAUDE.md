@@ -2,11 +2,12 @@
 
 Internal tool for the Karimu social media team: review, approve and AI-draft
 posts. Every draft needs a human to approve it. The only way anything reaches a
-social network is **Instagram auto-publishing** (below): a post that a person
-**Approved** and scheduled in Post Scheduling (Instagram channel + time) is
-published at that time, while the `INSTAGRAM_PUBLISHING` switch is on — the
-approval is the OK. Claude sessions (including the weekly routine) never
-approve posts, never schedule them for Instagram and never turn the switch on.
+social network is **auto-publishing to Instagram and Facebook** (below): a post
+that a person **Approved** and scheduled in Post Scheduling (Instagram or
+Facebook channel + time) is published at that time, while that network's
+switch (`INSTAGRAM_PUBLISHING` / `FACEBOOK_PUBLISHING`) is on — the approval is
+the OK. Claude sessions (including the weekly routine) never approve posts,
+never schedule them for Instagram or Facebook and never turn a switch on.
 
 ## Non-negotiable content rules
 
@@ -59,6 +60,22 @@ Static site + one serverless function. No build step; Vercel zero-config.
   uploads what only that browser had. The header badge says "Shared with the
   team" or "Saved in this browser only". Removed seed posts and uploaded
   photos stay per browser.
+- **Every post on four platforms** (`lib/platforms.js`, `api/adapt-post.js`;
+  table in `knowledge/06-channel-playbooks.md` → "Cross-platform set"). A
+  Karimu post's own fields are its Instagram version (`channels[0]`); Facebook,
+  LinkedIn and YouTube live in `post.platforms[<name>]` with their own
+  `kformat`/`size`/`format`/`link`, copy, `versions` and — only when the
+  format needs a new slide (LinkedIn 1200×628, YouTube Community 1080×1080) —
+  `slides`; otherwise the Instagram slides/video are reused. In the app,
+  `inPlatform(post, platform)` gives that view (then `inLanguage`); the modal
+  has platform tabs, cards follow the channel filter, LinkedIn carousels
+  download as a PDF. The Request posts generator drafts Instagram, then calls
+  `/api/adapt-post` once per platform (in parallel). One approval covers all
+  four; Post Scheduling uses the slot channel's version, so Instagram and
+  Facebook publishing use `inPlatform(post, "Instagram" | "Facebook")`.
+  Request posts creates every network by default; unticking "Create on every
+  network" lets the requester choose, and an AI draft's platform tab has × to
+  drop a network.
 - `posts-data.js` — the seed post queue.
 - `posts-karimu.js` — Karimu-style artwork for the seed queue: per post id,
   its format, English slides and a Portuguese version. Loaded right after
@@ -117,6 +134,16 @@ Static site + one serverless function. No build step; Vercel zero-config.
   `INSTAGRAM_ACCESS_TOKEN` + `INSTAGRAM_USER_ID` (Instagram API with Instagram
   Login); the cron refreshes it weekly and keeps the fresh one in Redis. Every
   attempt is logged (`karimu:ig:log`, shown as "Activity").
+- **Facebook auto-publishing** (`lib/facebook.js`; guide in
+  `docs/instagram-publishing.md` → "Facebook Page"). Same flow as Instagram,
+  routed by the slot's channel in `lib/ig-publish.js` (the prepared images,
+  caption and result live in `slot.ig` for both networks). Post Scheduling
+  prepares a Facebook slot from the post's Facebook version
+  (`inPlatform(post, "Facebook")`). Single → photo post, carousel →
+  multi-photo post, story → Page story; videos not yet.
+  `FACEBOOK_PUBLISHING`: `off` (default) | `test` (Page, token and images
+  checked, nothing posted) | `on`. `FB_PAGE_ID` +
+  `FB_PAGE_TOKEN` (set in Vercel; aliases listed in `lib/facebook.js`).
 - `api/generate-posts.js` — calls the Anthropic API to draft new posts. Reads
   every file in `knowledge/` at request time and the photo library index.
   Needs `ANTHROPIC_API_KEY`; add `ANTHROPIC_WORKSPACE_ID` too if the key is
@@ -174,7 +201,8 @@ A scheduled session runs every Monday ~7:00 (São Paulo) and follows
 `routines/weekly-posts.md`: reads the newest report, updates
 `07-impact-facts.md` if it is newer, writes 5 posts (rotating pillars via
 `routines/rotation.json`, never Fundraising) plus 1 Instagram Reel and 1
-YouTube Short from Drive videos ≤10 MB, picks Drive photos, merges to
+YouTube Short from Drive videos ≤10 MB, each on Instagram, Facebook, LinkedIn
+and YouTube in its own format, picks Drive photos, merges to
 production as Pending and emails Edu for approval. Change the procedure in that
 file, not in the scheduled task.
 

@@ -1,4 +1,4 @@
-# Weekly routine — 5 new Karimu posts + 1 Reel + 1 Short every Monday
+# Weekly routine — 5 new Karimu posts + 1 Reel + 1 Short every Monday, each on Instagram, Facebook, LinkedIn and YouTube
 
 Runs every **Monday at ~7:00 (America/Sao_Paulo)** as a scheduled Claude Code
 session. Each run starts from nothing: this file is the procedure. Follow it
@@ -89,6 +89,19 @@ For each post:
   and `post-formats.md`). Mix formats across the week: at most 2 carousels.
 - **English is primary**, with a full **Portuguese version** (`versions`
   `"pt-BR"`), exactly like `posts-batch-2026-11.js`.
+- **Every post on four platforms.** The Instagram post is the base; add
+  `platforms: { Facebook: {...}, LinkedIn: {...}, YouTube: {...} }`, each in
+  its own format per the table in `knowledge/06-channel-playbooks.md`
+  ("Cross-platform set", same as `lib/platforms.js`): `kformat`, `size`,
+  `format`, `link`, `title`, `copy`, `cta`, `hashtags`, `altText`, `slides`
+  only when the format needs a new slide (LinkedIn 1200×628, YouTube
+  Community 1080×1080 — reuse the Instagram photo and figures), and
+  `versions: { "pt-BR": {...} }`. Set `channels: ["Instagram", "Facebook",
+  "LinkedIn", "YouTube"]`. Copy example: `posts-batch-2026-12-07.js`.
+  Rewrite the copy for each platform (Facebook ≤140 words + website link;
+  LinkedIn ≤150 words, number first, a discussion question; YouTube ≤70 words
+  or a Short title ≤60 characters, with a subscribe ask). Same facts, never a
+  new figure.
 - Every figure from `07-impact-facts.md`, with its source tag in `notes`,
   **copied exactly** — same digits, decimals and qualifiers ("almost", "over",
   "~"). Never round or approximate ($1,058,527.97, not "$1.06M"; 79.59%, not
@@ -179,7 +192,11 @@ for YouTube** (on YouTube, Shorts only — no long videos). Both are the
    `posts-videos-2026-11-26.js`: `videos["en-US"|"pt-BR"]` with preview, cover,
    Drive id, duration; Reel → `channels: ["Instagram"]`, Short →
    `channels: ["YouTube"]`; `flagged: true` with a consent note for people on
-   screen). Add its `<script>` tag after the last posts file in `index.html`.
+   screen). Each video post also gets the other platforms (`platforms`): the
+   Reel → Facebook Reel, LinkedIn native video, YouTube Short; the Short →
+   Instagram Reel, Facebook Reel, LinkedIn native video — same file, copy
+   rewritten per platform (`channels` lists all four, base first). Add its
+   `<script>` tag after the last posts file in `index.html`.
 6. If no usable video ≤10 MB exists this week, make a **photo video** instead:
    the same spec with 2–4 library photos as clips (`{ "file": ".../x.jpg",
    "duration": 3.5–5, "focus": [x, y], "zoom": "in"|"out" }` — slow zoom,
@@ -197,6 +214,8 @@ for YouTube** (on YouTube, Shorts only — no long videos). Both are the
 3. Render every slide of the 5 posts in both languages with Playwright
    (Chromium is preinstalled) by loading `index.html` from a local static
    server and calling `KarimuKit.renderPost(inLanguage(post, lang))`.
+   Do the same for every platform version (`inLanguage(inPlatform(post,
+   platform), lang)`): the new LinkedIn and YouTube slides especially.
    **Look at the screenshots**: no text running into the footer, no value
    breaking onto two lines, faces in frame, highlight colour on the right words.
    Fix and re-render until clean.
@@ -205,8 +224,9 @@ for YouTube** (on YouTube, Shorts only — no long videos). Both are the
    production deployment on `main` to succeed. The posts then appear in
    https://karimu-posts-app.vercel.app as **Pending**. Nothing is published to
    any social network: the routine never approves a post, never schedules one
-   for Instagram and never changes `INSTAGRAM_PUBLISHING` (an Approved post
-   scheduled on Instagram is published automatically).
+   for Instagram or Facebook and never changes `INSTAGRAM_PUBLISHING` or
+   `FACEBOOK_PUBLISHING` (an Approved post scheduled on Instagram or Facebook
+   is published automatically).
 5. If the build fails or the merge is blocked, do not force anything: send the
    email anyway, saying the posts are in the PR and why they are not live.
 
@@ -219,7 +239,8 @@ Send with Gmail to **eduardo.henrique@karimufoundation.org**, in Portuguese.
   1. One line: 5 new posts are in the Content Studio as Pending, with the link
      https://karimu-posts-app.vercel.app (and the PR link).
   2. A table or list: theme · format · title · what it needs (e.g. "pronto",
-     "confirmar consentimento da Lucy", "foto necessária").
+     "confirmar consentimento da Lucy", "foto necessária"), and the format on
+     each platform (Instagram · Facebook · LinkedIn · YouTube).
   3. **Dados novos:** if `07-impact-facts.md` was updated this week, say clearly
      that the posts already use the new data and list each changed figure
      (old → new, source). If not, "Nenhum report novo esta semana."
@@ -233,7 +254,8 @@ Send with Gmail to **eduardo.henrique@karimufoundation.org**, in Portuguese.
   7. How to approve: open the **Posts** tab → the post → ✓ Approve, or ↩
      Revise with a note.
 - Attach one contact-sheet PNG with the English slides of all 5 posts (the
-  screenshots from step 5.3) so the posts can be previewed from the email.
+  screenshots from step 5.3), plus the new LinkedIn and YouTube images, so the
+  posts can be previewed from the email.
 
 ## 7. If something goes wrong
 
