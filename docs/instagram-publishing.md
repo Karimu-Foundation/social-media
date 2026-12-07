@@ -60,7 +60,8 @@ Project **karimu-posts-app**:
    and click **Test now** on one ready post: Instagram downloads and checks the
    images, nothing is published. "✓ Test passed" means the chain works.
 3. **First real post.** Set `INSTAGRAM_PUBLISHING=on`, redeploy, and use
-   **Publish now** on one post (or give it a time a few minutes ahead).
+   give one post a time a few minutes ahead (there is no "Publish now": posts
+   are published only at their scheduled time).
 4. **From then on** approved posts on the calendar go out at their time. Set
    `INSTAGRAM_PUBLISHING=off` and redeploy at any moment to stop everything.
 
@@ -80,7 +81,7 @@ Project **karimu-posts-app**:
 A post scheduled in Post Scheduling with the **Facebook** channel works exactly
 like Instagram: it is published at its time once the post is **Approved**. The
 images and caption come from the post's **Facebook version** (its copy, with the
-website link). Same cron, same "Publish now / Test now" buttons, same Activity
+website link). Same cron, same "Test now" button (test mode only), same Activity
 list (each row says Instagram or Facebook). Code: `lib/facebook.js`, routed by
 channel in `lib/ig-publish.js`.
 
@@ -107,7 +108,7 @@ long-lived user token does not expire.
 **Validation:** open Post Scheduling — the bar's "Facebook auto-publishing"
 line shows the Page name when the id and token work (or which variable is
 missing). Set `FACEBOOK_PUBLISHING=test`, redeploy, **Test now** on a Facebook
-slot; then `on` and **Publish now** on one post. `off` + redeploy stops it.
+slot; then `on` and give one post a time a few minutes ahead. `off` + redeploy stops it.
 
 ## Reels (Instagram and Facebook)
 

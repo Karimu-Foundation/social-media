@@ -1,4 +1,6 @@
-// /api/ig-publish — "Publish now" for a scheduled Instagram or Facebook post.
+// /api/ig-publish — "Test now" for a scheduled Instagram or Facebook post.
+// Works only while that network is in test mode: in "on" mode posts are
+// published by the cron at their time, never on demand.
 //
 //   POST { slotId } → publishes now (or only tests, in test mode)
 //
