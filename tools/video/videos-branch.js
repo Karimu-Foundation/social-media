@@ -44,7 +44,7 @@ try {
 
 const work = fs.mkdtempSync(path.join(os.tmpdir(), "videos-branch-"));
 const keep = existing.filter((n) => dateOf(n) >= cutoff && !files.some((f) => path.basename(f) === n));
-keep.forEach((n) => fs.writeFileSync(path.join(work, n), execFileSync("git", ["show", "FETCH_HEAD:" + n], { cwd: repo })));
+keep.forEach((n) => fs.writeFileSync(path.join(work, n), execFileSync("git", ["show", "FETCH_HEAD:" + n], { cwd: repo, maxBuffer: 64 * 1024 * 1024 })));
 files.forEach((f) => fs.copyFileSync(f, path.join(work, path.basename(f))));
 fs.writeFileSync(path.join(work, "README.md"),
   "# videos — storage branch\n\nFull Reel / Short MP4s the Content Studio auto-publishes to Instagram and Facebook,\n" +

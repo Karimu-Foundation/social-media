@@ -7,7 +7,7 @@
     "Institutional & Special Dates",
     "Newsletter & Channel Push"
   ],
-  "next": 3,
+  "next": 2,
   "history": [
     {
       "date": "2026-11-20",
@@ -52,6 +52,18 @@
         "Karimu Transformed Volunteers"
       ],
       "note": "Rotation started at Institutional (next=4). Institutional post is year-end '2026 in numbers'. Newsletter & Channel Push skipped (n11/n12 on 2026-11-20, within 3 weeks) and replaced by Impact Stories. Reel + Short: posts-videos-2026-12-07.js (Short is a photo video). No new report; facts unchanged."
+    },
+    {
+      "date": "2026-12-14",
+      "batch": "posts-batch-2026-12-14.js",
+      "pillars": [
+        "Shorts & Reels",
+        "Institutional & Special Dates",
+        "Newsletter & Channel Push",
+        "Karimu Impact Stories",
+        "Karimu Talks"
+      ],
+      "note": "Rotation started at Shorts & Reels (next=3). Newsletter & Channel Push was due (n11/n12 on 2026-11-20, more than 3 weeks ago). Institutional post: the Karimu Tanzania team (year-end thank-you). Reel + Short: posts-videos-2026-12-14.js (real footage: Arri residents cleaning the sedimentation tank). No new report; facts unchanged. /api/state not reachable from the session (network policy), so 'Revise' was not checked."
     }
   ]
 }
