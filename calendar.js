@@ -26,6 +26,9 @@ let calWeek = mondayOf(new Date());
 let calAddingDate = null;
 let calSyncMsg = "";
 let calApprovedFilter = "";
+// The approved list is two queues, one per language: a post dragged (or added)
+// from the PT queue is scheduled in Português, from the EN queue in English.
+let calQueueLang = "en-US";
 let calPollTimer = null;
 let currentView = "posts";
 let wsNotesOpen = false;             // "Week notes" kept open across re-renders
@@ -241,10 +244,11 @@ function calSaveNotes(value) {
   calMutate((c) => { ensureWeek(c, wk).notes = value; });
 }
 
-function calSchedule(postId, date) {
+function calSchedule(postId, date, lang) {
   const post = POSTS.find((p) => p.id === postId);
   if (!post) return;
-  const slot = Object.assign({ id: calId(), date, time: "", lang: languagesOf(post)[0], channel: (post.channels || [])[0] || "", note: "", posted: false }, slotSnapshot(post));
+  const langs = languagesOf(post);
+  const slot = Object.assign({ id: calId(), date, time: "", lang: langs.includes(lang) ? lang : langs[0], channel: (post.channels || [])[0] || "", note: "", posted: false }, slotSnapshot(post));
   calAddingDate = null;
   calMutate((c) => { c.slots.push(slot); });
 }
@@ -257,7 +261,7 @@ function calAddNote(date, text) {
 function calSubmitAdd(ev, date) {
   ev.preventDefault();
   const f = ev.target;
-  if (f.elements.post.value) calSchedule(f.elements.post.value, date);
+  if (f.elements.post.value) calSchedule(f.elements.post.value, date, calQueueLang);
   else calAddNote(date, f.elements.note.value);
 }
 function calUpdateSlot(id, field, value) {
@@ -272,8 +276,8 @@ function calRemoveSlot(id) {
 function calOpenAdd(date) { calAddingDate = calAddingDate === date ? null : date; renderCalViews(); }
 
 // Drag and drop: approved posts from the sidebar, or existing slots between days.
-function calDragStart(ev, kind, id) {
-  ev.dataTransfer.setData("text/plain", JSON.stringify({ kind, id }));
+function calDragStart(ev, kind, id, lang) {
+  ev.dataTransfer.setData("text/plain", JSON.stringify({ kind, id, lang }));
   ev.dataTransfer.effectAllowed = kind === "slot" ? "move" : "copy";
 }
 function calDragOver(ev) { ev.preventDefault(); ev.currentTarget.classList.add("drop"); }
@@ -283,7 +287,7 @@ function calDrop(ev, date) {
   ev.currentTarget.classList.remove("drop");
   let d;
   try { d = JSON.parse(ev.dataTransfer.getData("text/plain")); } catch (e) { return; }
-  if (d.kind === "post") calSchedule(d.id, date);
+  if (d.kind === "post") calSchedule(d.id, date, d.lang);
   if (d.kind === "slot") calUpdateSlot(d.id, "date", date);
 }
 
@@ -655,9 +659,19 @@ function renderCalendar() {
   const today = ymd(new Date());
   const days = [0, 1, 2, 3, 4, 5, 6].map((i) => addDays(calWeek, i));
   const approved = approvedPosts();
-  const countFor = (id) => cal.slots.filter((s) => s.postId === id).length;
+  const ql = calQueueLang;
+  // Times a post is scheduled in the queue's language (a slot with no
+  // language is in the post's first language, as everywhere else).
+  const countFor = (id, lang = ql) => cal.slots.filter((s) => {
+    if (s.postId !== id) return false;
+    const p = POSTS.find((x) => x.id === id);
+    return (s.lang || (p ? languagesOf(p)[0] : "")) === lang;
+  }).length;
+  const inQueue = (lang) => approved.filter((p) => languagesOf(p).includes(lang));
+  const queue = inQueue(ql);
+  const noVersion = approved.length - queue.length;
   const q = calApprovedFilter.toLowerCase();
-  const listed = approved.filter((p) => !q || [p.title, p.pillar, (p.channels || []).join(" ")].join(" ").toLowerCase().includes(q))
+  const listed = queue.filter((p) => !q || [p.title, p.pillar, (p.channels || []).join(" ")].join(" ").toLowerCase().includes(q))
     .sort((a, b) => countFor(a.id) - countFor(b.id));
 
   const weekThemes = themesForWeek(calWeek);
@@ -674,7 +688,7 @@ function renderCalendar() {
         ${slots.map(slotHTML).join("")}
         ${adding ? `
           <form class="cal-add" onsubmit="calSubmitAdd(event, '${d}')">
-            <select name="post"><option value="">Choose an approved post…</option>${approved.map((p) => `<option value="${p.id}">${escapeHTML(p.title)}</option>`).join("")}</select>
+            <select name="post"><option value="">Choose an approved post (${LANGS[ql].short})…</option>${queue.map((p) => `<option value="${p.id}">${escapeHTML(p.title)}</option>`).join("")}</select>
             <input name="note" placeholder="…or write a note (e.g. Story: event reminder)" />
             <div class="actions"><button class="small primary" type="submit">Add</button><button class="small ghost" type="button" onclick="calOpenAdd('${d}')">Cancel</button></div>
           </form>` : `<button class="small ghost cal-add-btn" onclick="calOpenAdd('${d}')">+ Add</button>`}
@@ -705,14 +719,15 @@ function renderCalendar() {
     <div class="cal-body">
       <aside class="cal-approved">
         <h3>Approved posts <span class="muted">(${approved.length})</span></h3>
+        <div class="lang-tabs cal-queues">${["en-US", "pt-BR"].map((l) => `<button class="lang-tab${l === ql ? " active" : ""}" onclick="calQueueLang='${l}'; renderCalViews()">${LANGS[l].short} queue (${inQueue(l).length})</button>`).join("")}</div>
         <input type="search" placeholder="Filter…" value="${escapeHTML(calApprovedFilter)}" oninput="calApprovedFilter=this.value; renderCalViews(); const i=document.querySelector('.cal-approved input'); i.focus(); i.setSelectionRange(i.value.length, i.value.length);" />
-        <p class="muted small-note">Drag a post onto a day, or use “+ Add” on the day.</p>
+        <p class="muted small-note">Drag a post onto a day, or use “+ Add” on the day: it is scheduled in ${LANGS[ql].name}.${noVersion ? ` ${noVersion} approved post${noVersion > 1 ? "s have" : " has"} no ${LANGS[ql].name} version yet (open the post and create it).` : ""}</p>
         <div class="cal-approved-list">
           ${listed.map((p) => {
             const n = countFor(p.id);
-            return `<div class="cal-approved-item" draggable="true" ondragstart="calDragStart(event, 'post', '${p.id}')">
+            return `<div class="cal-approved-item" draggable="true" ondragstart="calDragStart(event, 'post', '${p.id}', '${ql}')">
               <div class="t">${escapeHTML(p.title)}</div>
-              <div class="m">${escapeHTML(p.format || "")} · ${escapeHTML((p.channels || []).join(", "))} · ${languagesOf(p).map((l) => LANGS[l].short).join("/")}${n ? ` · <b>scheduled ${n}×</b>` : ""}</div>
+              <div class="m">${escapeHTML(p.format || "")} · ${escapeHTML((p.channels || []).join(", "))} · ${languagesOf(p).map((l) => LANGS[l].short).join("/")}${n ? ` · <b>scheduled ${n}× in ${LANGS[ql].short}</b>` : ""}</div>
             </div>`;
           }).join("") || `<p class="muted">No approved posts yet. Approve posts in the Posts tab (✓ Approve) and they appear here.</p>`}
         </div>
