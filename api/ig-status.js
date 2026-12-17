@@ -1,5 +1,5 @@
 // /api/ig-status — what the Post Scheduling tab shows about auto-publishing:
-// for Instagram and Facebook, the publishing mode, which pieces are
+// for Instagram (@karimufoundation and Karimu Brasil) and Facebook, the publishing mode, which pieces are
 // configured, the connected account / Page, Instagram's publishing quota and
 // the latest activity. Never returns a token.
 //
@@ -51,6 +51,21 @@ module.exports = async (req, res) => {
       return v;
     });
     Object.assign(out, { account: c.account, quota: c.quota, error: c.error || "" });
+  }
+  // Karimu Brasil (Portuguese Instagram account): same checks, own vars and switch.
+  const pt = ig.pt;
+  const ptToken = await pt.getToken().catch(() => null);
+  out.brasil = { mode: pt.mode(), configured: { token: !!ptToken, userId: !!pt.userId() }, account: null, quota: null, error: "" };
+  if (ptToken && pt.userId()) {
+    const c = await cachedCheck("karimu:status:igpt:" + hash(ptToken.token + pt.userId()), 600, 300, async () => {
+      const v = { account: null, quota: null, error: "" };
+      try { const m = await pt.me(); v.account = { username: m.username, id: m.user_id }; }
+      catch (e) { v.error = e.message; }
+      try { const l = await pt.publishingLimit(); const d = (l.data || [])[0] || {}; v.quota = { used: d.quota_usage, total: d.config && d.config.quota_total }; }
+      catch (e) { /* optional */ }
+      return v;
+    });
+    Object.assign(out.brasil, { account: c.account, quota: c.quota, error: c.error || "" });
   }
   // Facebook: which env var names were found (never their values) and the Page.
   const vars = fb.configuredVars();

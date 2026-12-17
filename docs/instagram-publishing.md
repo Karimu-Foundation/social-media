@@ -76,6 +76,37 @@ Project **karimu-posts-app**:
 - Instagram limits API posts per 24 hours; the bar shows the current usage.
 - Every attempt (test, published, error) is listed under **Activity**.
 
+## Karimu Brasil (Portuguese Instagram account)
+
+Karimu has a second Instagram account for Brazil. An Instagram slot whose
+**language is Português** goes to that account; an English one keeps going to
+@karimufoundation. Same flow, same cron, same "Test now" and Activity list (the
+rows say "Instagram Brasil").
+
+**Environment variables** (Vercel → Settings → Environment Variables):
+
+| Name | Value |
+|---|---|
+| `INSTAGRAM_ACCESS_TOKEN_PT` | token of the Brazil account (Meta app → API setup with Instagram login → Generate token) |
+| `INSTAGRAM_USER_ID_PT` | the Brazil account id shown next to that token |
+| `INSTAGRAM_PUBLISHING_PT` | `off` (default) · `test` · `on` — **Production only**, like the main switch |
+
+- Until `INSTAGRAM_USER_ID_PT` is set, nothing changes: Portuguese slots go to
+  the main account, as before.
+- Once it is set, Portuguese slots follow **only** `INSTAGRAM_PUBLISHING_PT`.
+  With it `off`, they are not published anywhere (they never fall back to the
+  main account).
+- The Brazil account must be a professional account and an **Instagram
+  Tester** of the Meta app (it accepts the invite in Instagram → Settings →
+  Apps and websites → Tester invites).
+- Its token is refreshed weekly by the cron, like the main one (kept in Redis
+  as `karimu:ig:token:pt`).
+
+**Validation:** Post Scheduling shows an "Instagram Brasil" line with the @ of
+the account. Set `INSTAGRAM_PUBLISHING_PT=test`, redeploy, **Test now** on a
+Portuguese Instagram slot; then `on` and give one post a time a few minutes
+ahead.
+
 ## Facebook Page (same flow)
 
 A post scheduled in Post Scheduling with the **Facebook** channel works exactly
