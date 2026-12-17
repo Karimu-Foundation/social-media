@@ -670,8 +670,10 @@ function renderCalendar() {
   const inQueue = (lang) => approved.filter((p) => languagesOf(p).includes(lang));
   const queue = inQueue(ql);
   const noVersion = approved.length - queue.length;
+  // Titles in the queue's language ("Os números de Dabil" in the PT queue).
+  const titleIn = (p) => inLanguage(p, ql).title;
   const q = calApprovedFilter.toLowerCase();
-  const listed = queue.filter((p) => !q || [p.title, p.pillar, (p.channels || []).join(" ")].join(" ").toLowerCase().includes(q))
+  const listed = queue.filter((p) => !q || [titleIn(p), p.title, p.pillar, (p.channels || []).join(" ")].join(" ").toLowerCase().includes(q))
     .sort((a, b) => countFor(a.id) - countFor(b.id));
 
   const weekThemes = themesForWeek(calWeek);
@@ -688,7 +690,7 @@ function renderCalendar() {
         ${slots.map(slotHTML).join("")}
         ${adding ? `
           <form class="cal-add" onsubmit="calSubmitAdd(event, '${d}')">
-            <select name="post"><option value="">Choose an approved post (${LANGS[ql].short})…</option>${queue.map((p) => `<option value="${p.id}">${escapeHTML(p.title)}</option>`).join("")}</select>
+            <select name="post"><option value="">Choose an approved post (${LANGS[ql].short})…</option>${queue.map((p) => `<option value="${p.id}">${escapeHTML(titleIn(p))}</option>`).join("")}</select>
             <input name="note" placeholder="…or write a note (e.g. Story: event reminder)" />
             <div class="actions"><button class="small primary" type="submit">Add</button><button class="small ghost" type="button" onclick="calOpenAdd('${d}')">Cancel</button></div>
           </form>` : `<button class="small ghost cal-add-btn" onclick="calOpenAdd('${d}')">+ Add</button>`}
@@ -726,7 +728,7 @@ function renderCalendar() {
           ${listed.map((p) => {
             const n = countFor(p.id);
             return `<div class="cal-approved-item" draggable="true" ondragstart="calDragStart(event, 'post', '${p.id}', '${ql}')">
-              <div class="t">${escapeHTML(p.title)}</div>
+              <div class="t">${escapeHTML(titleIn(p))}</div>
               <div class="m">${escapeHTML(p.format || "")} · ${escapeHTML((p.channels || []).join(", "))} · ${languagesOf(p).map((l) => LANGS[l].short).join("/")}${n ? ` · <b>scheduled ${n}× in ${LANGS[ql].short}</b>` : ""}</div>
             </div>`;
           }).join("") || `<p class="muted">No approved posts yet. Approve posts in the Posts tab (✓ Approve) and they appear here.</p>`}
