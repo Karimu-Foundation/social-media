@@ -142,6 +142,13 @@ Static site + one serverless function. No build step; Vercel zero-config.
   `INSTAGRAM_ACCESS_TOKEN` + `INSTAGRAM_USER_ID` (Instagram API with Instagram
   Login); the cron refreshes it weekly and keeps the fresh one in Redis. Every
   attempt is logged (`karimu:ig:log`, shown as "Activity").
+- **Instagram Brasil** (second Instagram account, Portuguese). `lib/instagram.js`
+  builds one publisher per account (`account("")` = @karimufoundation,
+  `account("_PT")` = Karimu Brasil); `accountFor(slot.lang)` sends a `pt-BR`
+  Instagram slot to Brasil once `INSTAGRAM_USER_ID_PT` is set. Own vars and
+  switch: `INSTAGRAM_ACCESS_TOKEN_PT`, `INSTAGRAM_USER_ID_PT`,
+  `INSTAGRAM_PUBLISHING_PT`. `calendar.js` mirrors the rule (`igToBrasil`) from
+  `/api/ig-status` → `brasil`. Guide: `docs/instagram-publishing.md`.
 - **Facebook auto-publishing** (`lib/facebook.js`; guide in
   `docs/instagram-publishing.md` → "Facebook Page"). Same flow as Instagram,
   routed by the slot's channel in `lib/ig-publish.js` (the prepared images,

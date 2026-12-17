@@ -296,10 +296,15 @@ function calDrop(ev, date) {
 // whenever the post content changes). The data lives in `slot.ig` for both.
 const AUTO_CHANNELS = ["Instagram", "Facebook"];
 const isAuto = (channel) => AUTO_CHANNELS.includes(channel);
-// The publishing switch of a network, from /api/ig-status.
-function autoMode(channel) {
+// Instagram has two accounts: a Portuguese slot goes to Karimu Brasil once its
+// account id is set in Vercel (same rule as lib/instagram.js accountFor).
+const igToBrasil = (channel, lang) => channel === "Instagram" && lang === "pt-BR" && !!(igStatus && igStatus.brasil && igStatus.brasil.configured && igStatus.brasil.configured.userId);
+const netLabel = (channel, lang) => (igToBrasil(channel, lang) ? "Instagram Brasil" : channel);
+// The publishing switch of a network (and, for Instagram, of the slot's account), from /api/ig-status.
+function autoMode(channel, lang) {
   if (!igStatus) return "off";
   if (channel === "Facebook") return (igStatus.facebook && igStatus.facebook.mode) || "off";
+  if (igToBrasil(channel, lang)) return igStatus.brasil.mode || "off";
   return igStatus.mode || "off";
 }
 let igStatus = null;          // /api/ig-status
@@ -476,8 +481,8 @@ async function igAutoPrepare() {
 
 async function igPublishNow(slotId) {
   const slot = cal.slots.find((x) => x.id === slotId);
-  const net = (slot && slot.channel) || "Instagram";
-  const on = autoMode(net) === "on";
+  const net = netLabel((slot && slot.channel) || "Instagram", slot && slot.lang);
+  const on = autoMode((slot && slot.channel) || "Instagram", slot && slot.lang) === "on";
   if (!confirm(on ? `Publish this post to Karimu's ${net} now?` : `Test this post now? (test mode: ${net} checks the images, nothing is published)`)) return;
   igBusy[slotId] = on ? "Publishing…" : `Testing with ${net}…`;
   renderCalendar();
@@ -507,7 +512,8 @@ function igSlotHTML(s, post) {
   const k = igKindFor(post && inLanguage(inPlatform(post, net), lang));
   const approved = post && getEntry(post.id).status === "approved";
   const busy = igBusy[s.id];
-  const mode = autoMode(net);
+  const mode = autoMode(net, s.lang);
+  const label = netLabel(net, s.lang);
   const ready = igPrepared(g) && post && g.src === igSrc(post, lang, net);
   let body;
   if (g.status === "published") {
@@ -535,13 +541,13 @@ function igSlotHTML(s, post) {
       ${when}
       ${(() => { const n = post && captionFor(inLanguage(inPlatform(post, net), lang), net).linkNote; return n ? `<div class="ig-state muted">${escapeHTML(n)}</div>` : ""; })()}
       ${net === "Facebook" && post && basePlatform(post) !== "Facebook" && !(post.platforms && post.platforms.Facebook) ? `<div class="cal-warn">This post has no Facebook version: the ${escapeHTML(basePlatform(post))} caption is used</div>` : ""}
-      ${g.status === "tested" ? `<div class="ig-state ok">✓ Test passed — ${net} accepted the images</div>` : ""}
-      ${g.status === "error" ? `<div class="cal-warn">${net}: ${escapeHTML(g.error)}</div>` : ""}
-      ${g.status === "publishing" ? `<div class="cal-warn">Publishing in progress — check ${net} before retrying</div>` : ""}
-      ${g.status === "processing" ? `<div class="ig-state busy"><i class="spin"></i> ${net} is processing the video — it is published on the next check (every 10 min)</div>` : ""}
+      ${g.status === "tested" ? `<div class="ig-state ok">✓ Test passed — ${label} accepted the images</div>` : ""}
+      ${g.status === "error" ? `<div class="cal-warn">${label}: ${escapeHTML(g.error)}</div>` : ""}
+      ${g.status === "publishing" ? `<div class="cal-warn">Publishing in progress — check ${label} before retrying</div>` : ""}
+      ${g.status === "processing" ? `<div class="ig-state busy"><i class="spin"></i> ${label} is processing the video — it is published on the next check (every 10 min)</div>` : ""}
       ${mode === "test" && g.status !== "publishing" ? `<button class="small ghost ig-btn" onclick="igPublishNow('${s.id}')">Test now</button>` : ""}`;
   }
-  return `<div class="ig-box${net === "Facebook" ? " fb" : ""}"><div class="ig-head">${net}</div>${body}</div>`;
+  return `<div class="ig-box${net === "Facebook" ? " fb" : ""}"><div class="ig-head">${escapeHTML(label)}</div>${body}</div>`;
 }
 
 // The token in Vercel, as Meta describes it (type, expiry), and whether the
@@ -556,6 +562,22 @@ function fbTokenHTML(t) {
   const parts = [`FB_PAGE_TOKEN: ${escapeHTML(env.type || "?")} token, ${when(env)}`];
   if (t.page) parts.push(`Page token used: ${when(t.page)}`);
   return `<span class="${ok ? "muted" : "cal-warn"}">${parts.join(" · ")}${ok ? "" : " — replace it with a Page token that never expires (see the guide)"}</span>`;
+}
+
+// The Karimu Brasil line of the auto-publishing panel (Portuguese Instagram account).
+function brasilPanelHTML(st) {
+  const b = st.brasil;
+  if (!b) return "";
+  const c = b.configured || {};
+  if (!c.userId && !c.token) return `<div class="fb-line mode-off"><b>Instagram Brasil</b> <span class="muted">not set up — Portuguese posts go to the main account (add INSTAGRAM_ACCESS_TOKEN_PT + INSTAGRAM_USER_ID_PT in Vercel)</span></div>`;
+  const missing = [!c.token && "INSTAGRAM_ACCESS_TOKEN_PT", !c.userId && "INSTAGRAM_USER_ID_PT"].filter(Boolean);
+  const modeLabel = { off: "OFF — nothing is published", test: "TEST — checks only, nothing is published", on: "ON — Approved posts publish at their time" }[b.mode];
+  return `<div class="fb-line mode-${b.mode}"><b>Instagram Brasil</b> <span class="muted">(Portuguese slots)</span>
+    <span class="ig-mode">${modeLabel}</span>
+    ${b.account ? `<span>@${escapeHTML(b.account.username)}</span>` : ""}
+    ${b.quota && b.quota.total ? `<span class="muted">${b.quota.used}/${b.quota.total} API posts in 24h</span>` : ""}
+    ${missing.length ? `<span class="cal-warn">Missing in Vercel: ${missing.join(", ")}</span>` : ""}
+    ${b.error ? `<span class="cal-warn">Instagram Brasil: ${escapeHTML(b.error)}</span>` : ""}</div>`;
 }
 
 // The Facebook line of the auto-publishing panel.
@@ -590,6 +612,7 @@ function igPanelHTML() {
       ${!st.production ? `<span class="ig-note">Preview site: the automatic schedule only runs on the production site.</span>` : ""}
       ${missing.length ? `<span class="cal-warn">Missing in Vercel: ${missing.join(", ")}</span>` : ""}
       ${st.error ? `<span class="cal-warn">Instagram: ${escapeHTML(st.error)}</span>` : ""}
+      ${brasilPanelHTML(st)}
       ${fbPanelHTML(st)}
       ${log ? `<details class="ig-log"${igLogOpen ? " open" : ""} ontoggle="igLogOpen = this.open"><summary>Activity</summary><ul>${log}</ul></details>` : ""}
     </div>`;
