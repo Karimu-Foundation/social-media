@@ -476,6 +476,7 @@ button.x { padding: 3px 7px; }
 .cal-body { display: grid; grid-template-columns: 250px 1fr; gap: 16px; align-items: start; }
 .cal-approved { position: sticky; top: 80px; max-height: calc(100vh - 100px); display: flex; flex-direction: column; }
 .cal-approved input[type=search] { width: 100%; box-sizing: border-box; }
+.cal-queues { margin: 0 0 10px; }
 .cal-approved-list { overflow: auto; display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
 .cal-approved-item { border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; cursor: grab; background: var(--offwhite); }
 .cal-approved-item .t { font-weight: 700; font-size: 12.5px; }
