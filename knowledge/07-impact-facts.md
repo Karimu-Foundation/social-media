@@ -9,9 +9,12 @@ re-express a number in a post ($1,058,527.97 is not "$1.06M"; 79.59% is not
 "80%"; "more than double" is not "2×"). In Portuguese only the number format
 changes (79,59% · 1.058.527,97), never the value.
 
-**Last reconciled:** 30 Nov 2026, against the October 2026 COO newsletter from
-Nelson Mattos (Google Doc "2026-10-COO", Drive > Communication to donors, created
-24 Oct 2026) — weekly routine. Previously: 3 Sep 2026, against the COO newsletter
+**Last reconciled:** 21 Dec 2026, against the 2026 End of the Year Newsletter
+(Google Doc "2026 End of the Year Newsletter", Drive > "Karimu Year in Pictures",
+created 18 Dec 2026, last edited 19 Dec 2026; signed by Marianne Kent-Stoll,
+Nelson Mattos, Don Stoll and Claudia Mattos) — weekly routine. Before that: 30 Nov
+2026, against the October 2026 COO newsletter from Nelson Mattos (Google Doc
+"2026-10-COO", Drive > Communication to donors, created 24 Oct 2026). Previously: 3 Sep 2026, against the COO newsletter
 with figures through 31 July 2026 and the 2023/2024/2025 Annual Reports.
 **Re-verified:** 3 Sep 2026 — cross-checked line-by-line against the full newsletter
 text supplied by the user; no discrepancies found beyond the items already listed
@@ -20,7 +23,8 @@ under "Still open" below.
 ### Source tags used below
 | Tag | Source |
 |---|---|
-| `[NL Oct-26]` | Nelson Mattos COO newsletter, October 2026 ("2026-10-COO") — **newest, wins any conflict** |
+| `[NL Dec-26]` | 2026 End of the Year Newsletter (founders + COO, Dec 2026) — **newest, wins any conflict** |
+| `[NL Oct-26]` | Nelson Mattos COO newsletter, October 2026 ("2026-10-COO") |
 | `[NL Jul-26]` | Nelson Mattos COO newsletter, data through 31 Jul 2026 |
 | `[AR25]` | Karimu 2025 Annual Report (year-end 2025) |
 | `[AR24]` / `[AR23]` | 2024 / 2023 Annual Reports |
@@ -52,8 +56,16 @@ never round up across sources.
 ## Fundraising status (2026) — donor-facing, use with care
 - 2026 goal: **$1.33M** (flat vs. 2025) and **+10% unique donors** (from a 2025 base
   of **520**). `[NL Jul-26]`
-- Raised year-to-date (Oct 2026): **$1,058,527.97**, **79.59%** of the $1.33M
-  goal. `[NL Oct-26]` *Supersedes $512,906 / "~$260,000 behind plan" (31 Jul 2026).*
+- **Raised in 2026: $1,392,418.65** ("record-breaking generosity"; the funds will
+  complete projects across all three wards and begin bringing clean water to Dabil).
+  `[NL Dec-26]` *Supersedes $1,058,527.97 / 79.59% of goal (Oct 2026). The
+  newsletter's preview text shortens it to "$1.39M" — in posts always write
+  $1,392,418.65. The newsletter does not restate the goal or a % of goal, so do not
+  compute one.*
+- **2026 End-of-Year Highlight Video** (~17 min; Part 1 ~7 min "What $1.39M Achieved
+  in Rural Tanzania in 2026", Part 2 ~9 min "Tracking the Trajectory"):
+  https://youtu.be/mEPvgOiVoyc · Part 1 https://youtu.be/-HZhgWbb2WA · Part 2
+  https://youtu.be/44qD-Xz-wog `[NL Dec-26]`
 - **Secondary-school classrooms campaign: the $368K goal was reached.** Construction
   has started at Dohom Secondary (Arri), Dabil Secondary and Maganjwa Secondary
   (Dabil). `[NL Oct-26]`
@@ -71,6 +83,19 @@ never round up across sources.
   water is the gap.* Do not dramatise beyond these numbers.
 
 ## Wards
+
+### Extreme poverty by ward (Dec 2026) `[NL Dec-26]`
+| Ward | Extreme poverty | Stage (as the newsletter words it) |
+|---|---|---|
+| **Dabil** | **47.5%** | where we've just begun |
+| **Arri** | **15%** | halfway through our trajectory |
+| **Ayalagaya** | **4.9%** | where extreme poverty has been eliminated |
+
+*The newsletter prints the three figures side by side as "where our communities
+stand"; it does not give the survey year or method behind each one — say "Dec 2026
+newsletter" or "2026" and do not add a method. Ayalagaya's 4.9% is consistent with
+the older "below 5%" line. Use the figures exactly (4.9%, not "under 5%" or "5%").*
+
 | Ward | Facts |
 |---|---|
 | **Ayalagaya** | Trajectory **complete** — extreme poverty eliminated / **below 5%**; programs run without Karimu's involvement. **~15,000 residents.** School dropout **1.39%/year** across the 11 school years; **close to 90%** of children reach high school. Financial services approaching self-sufficiency. `[NL Jul-26]` `[AR24]` |
@@ -468,6 +493,8 @@ Yasinta Samawe (teacher, Bacho Primary) · Claudia · Don.
    before using it outside a Fundraising Support post.
 
 ## Retired figures — do not use again
+- **$1,058,527.97 raised / 79.59% of goal** (Oct 2026) → **$1,392,418.65 raised in
+  2026**. `[NL Dec-26]`
 - **98%** of donations to Tanzania → use **99%**.
 - **400 m** to water → use **500 m**.
 - **4,500 students / 163 teachers** hygiene education → unsourced; use 14,129 (2025)
@@ -480,8 +507,8 @@ Yasinta Samawe (teacher, Bacho Primary) · Claudia · Don.
   **Ayalagaya**.
 - **"Arri water project complete"** as a full stop → core system inaugurated;
   expansion work completed and in testing (Oct 2026), almost fivefold more water.
-- **$512,906 raised / ~$260,000 behind plan** (31 Jul 2026) → **$1,058,527.97,
-  79.59% of goal** (Oct 2026). `[NL Oct-26]`
+- **$512,906 raised / ~$260,000 behind plan** (31 Jul 2026) → see above
+  ($1,392,418.65, Dec 2026). `[NL Dec-26]`
 - **$300,000 for Dabil water phase 1 (intakes)** `[Classy26]` → **$700,000** first
   phase (intakes + sedimentation + distribution tanks). `[NL Oct-26]`
 - **4,242 biochar farmers for 2026/27** (and its per-ward split) → **4,550**.
