@@ -255,7 +255,7 @@
     const stats = (a.stats || []).slice(0, 3);
     return "<div class='kk-pad'>" + head(a, t, ctx) + sp(56) + title(a, t) +
       (a.body ? "<p class='kk-body' style='color:" + t.text + ";margin-top:26px'>" + rich(a.body, t.title) + "</p>" : "") +
-      sp(38) + photo(a.photoFile, a.photoBrief, stats.length ? 380 : 520, t) +
+      sp(38) + photo(a.photoFile, a.photoBrief, stats.length ? 380 : 520, t, { pos: a.photoPosition }) +
       (stats.length ? "<div style='display:flex;gap:26px;margin-top:34px'>" + stats.map(s => statBlock(s, t, { size: 56, pt: 22 })).join("") + "</div>" : "") +
       "</div>" + foot(a, t, ctx);
   };
@@ -266,7 +266,7 @@
     return "<div class='kk-pad'>" + head(a, t, ctx) + sp(56) + title(a, t) +
       (a.body ? "<p class='kk-body' style='color:" + t.text + ";margin-top:26px'>" + rich(a.body, t.title) + "</p>" : "") +
       sp(40) + "<div style='display:flex;gap:32px;align-items:stretch'>" +
-      "<div style='flex:1.15'>" + photo(a.photoFile, a.photoBrief, 400, t) + "</div>" +
+      "<div style='flex:1.15'>" + photo(a.photoFile, a.photoBrief, 400, t, { pos: a.photoPosition }) + "</div>" +
       "<div style='flex:.85;background:" + boxBg + ";border-radius:22px;padding:36px;display:flex;flex-direction:column;justify-content:center'>" +
       (a.boxLabel ? "<div style='font-weight:800;font-size:22px;letter-spacing:.06em;text-transform:uppercase;color:" + (t.dark ? C.yellow : C.blueText) + ";margin-bottom:14px'>" + esc(a.boxLabel) + "</div>" : "") +
       "<div style='font-weight:600;font-size:28px;line-height:1.45;color:" + t.title + "'>" + esc(a.boxText || "") + "</div></div></div>" +
@@ -448,7 +448,7 @@
       "<div><div style='font-weight:800;font-size:32px;color:" + C.navy + "'>" + esc(x.title) + "</div>" +
       "<div style='font-size:22px;line-height:1.4;color:" + C.ink + ";margin-top:4px'>" + esc(x.text) + "</div></div></div>").join("");
     return "<div class='kk-pad'>" + head(a, t, ctx) + sp(52) + title(a, t) + sp(30) +
-      photo(a.photoFile, a.photoBrief, cards ? 340 : 560, t) + cards + "</div>" + foot(a, t, ctx, T.linkInBio);
+      photo(a.photoFile, a.photoBrief, cards ? 340 : 560, t, { pos: a.photoPosition }) + cards + "</div>" + foot(a, t, ctx, T.linkInBio);
   };
 
   // Before/after rows: up to 4 pairs of thumbnails with a coloured figure.
@@ -692,7 +692,7 @@
       eyebrowTag(a.eyebrow, t.eyebrow) + "<div style='height:26px'></div>" +
       titleTag(a, t.title, t.hl, fitTitle(a.title, 96)) +
       (a.subtitle ? "<p style='color:" + t.text + ";font-size:32px;line-height:1.5;margin-top:20px'>" + esc(a.subtitle) + "</p>" : "") +
-      "<div style='height:40px'></div>" + photo(a.photoFile, a.photoBrief, 560, t) +
+      "<div style='height:40px'></div>" + photo(a.photoFile, a.photoBrief, 560, t, { pos: a.photoPosition }) +
       "<div style='flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px'>" +
       "<div style='font-weight:800;font-size:26px;letter-spacing:.12em;text-transform:uppercase;color:" + (t.dark ? C.yellow : C.blueText) + "'>" + esc(a.hint || T.tapLink) + "</div>" +
       "<svg width='44' height='44' viewBox='0 0 24 24' fill='none' stroke='" + (t.dark ? C.yellow : C.blueText) + "' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='M12 5v14M6 13l6 6 6-6'/></svg>" +
