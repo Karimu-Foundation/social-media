@@ -530,7 +530,7 @@
   L["photo-headline"] = function (a, t, ctx) {
     const S = ctx.size;
     if (S.key === "landscape") {
-      return bgPhoto(a.photoFile, a.photoBrief, "right:0;top:0;width:" + Math.round(S.w * 0.52) + "px;height:" + S.h + "px", t) +
+      return bgPhoto(a.photoFile, a.photoBrief, "right:0;top:0;width:" + Math.round(S.w * 0.52) + "px;height:" + S.h + "px", t, a.photoPosition) +
         "<div style='position:absolute;left:0;top:0;width:" + Math.round(S.w * 0.48) + "px;height:" + S.h + "px;background:" + C.navyBg + ";padding:54px 52px;display:flex;flex-direction:column'>" +
         eyebrowTag(a.eyebrow, "#fff", 18) + "<div style='height:26px'></div>" +
         titleTag(a, "#fff", C.yellow, fitTitle(a.title, 50)) +
