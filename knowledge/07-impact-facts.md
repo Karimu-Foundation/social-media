@@ -201,7 +201,10 @@ interviewed.
 - **Arri water project:** over **2.482 billion TZS**; community contributed
   **128 million TZS** plus **132 km** of trenches dug; **20,000+ residents** benefit.
   Inaugurated with Tanzania's Minister of State for Planning and Investment
-  (Minister Mkumbo), January 4. `[SC]`
+  (Minister Mkumbo), **January 4, 2025** (a Saturday). `[SC]` *Year confirmed 28 Dec 2026
+  from Nelson Mattos's January 2025 email "A Milestone Achievement" (Drive,
+  "Exciting_News_from_Karimu_A_Milestone_Achievement.pdf") and the 2025-01-04 photo
+  file names. The email says the 128 million TZS was contributed "through labor".*
   **Earlier status (Jul 2026, now superseded by the Oct-26 line above):** expansion
   under construction. Engineers have begun work on the expansion and community members are
   **trenching by hand and carrying pipes up the mountains by hand**. Water-use
